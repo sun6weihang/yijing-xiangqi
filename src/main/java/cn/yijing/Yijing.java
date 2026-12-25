@@ -13,6 +13,10 @@ import java.util.Map;
 @RestController
 public class Yijing {
     public static void main(String[] args) throws Exception {
+        if (args.length > 0 && args[0].equals("benchmark")) {
+            cn.yijing.ai.Benchmark.main(args);
+            return;
+        }
         if (args.length > 0 && args[0].equals("selftest")) {
             cn.yijing.chess.SelfTest.run(args);
             return;
