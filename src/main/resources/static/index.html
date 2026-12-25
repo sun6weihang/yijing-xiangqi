@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f5ec">
+  <meta name="description" content="弈境中国象棋，单机人机、好友对弈、残局研习与逐手复盘。">
+  <link rel="icon" href="./art/seal.svg" type="image/svg+xml">
+  <link rel="preload" href="./art/brush.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./board.css">
+  <link rel="stylesheet" href="./style.css">
+  <title>弈境 · 中国象棋</title>
+</head>
+<body>
+  <header class="masthead">
+    <div class="bar">
+      <a class="brand" href="#hall" aria-label="弈境首页"><span>弈境</span><i>棋</i></a>
+      <nav id="nav" aria-label="主导航"></nav>
+      <div class="utilities">
+        <button id="audio" class="icon-btn" aria-label="开关音效"></button>
+        <button id="settings" class="icon-btn" aria-label="偏好设置"></button>
+        <span class="divider"></span>
+        <button id="profile" class="profile"></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section id="hall" class="hall">
+      <div class="playfield">
+        <div class="board-frame">
+          <div id="board" class="board" role="group" aria-label="中国象棋棋盘"></div>
+        </div>
+        <div id="banner" role="status" hidden></div>
+      </div>
+      <aside id="panel" aria-label="棋局操作"></aside>
+    </section>
+    <section id="library" class="library" hidden></section>
+  </main>
+  <dialog id="dialog" aria-labelledby="modalTitle"><div id="modal"></div></dialog>
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+  <noscript>请启用 JavaScript 以使用交互棋盘。</noscript>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

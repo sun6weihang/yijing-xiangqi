@@ -31,6 +31,7 @@ public class Api {
     public record Credentials(String name,String password) {}
     public record Command(String type,String move,Integer seq) {}
     public record Pause(boolean paused) {}
+    public record Line(String moves) {}
     public record Query(String fen,String move,Engine.Level level,Long budgetMs) {}
 
     @PostMapping("/guest") public Accounts.Login guest() { return accounts.guest(); }
@@ -57,6 +58,15 @@ public class Api {
         else if (command.type()!=null) desk.action(p,command.type());
         else throw Problem.bad("BAD_TYPE","请填写操作类型");
         return desk.view(p);
+    }
+    @PostMapping("/line") public List<Game.Ply> line(@RequestBody Line line) {
+        if (line.moves()==null || line.moves().length()>600) throw Problem.bad("BAD_LINE","开局着法过长");
+        Game game=new Game(Board.START);
+        for (String m:line.moves().strip().split("\\s+")) {
+            if (game.result()!=null) throw Problem.bad("BAD_LINE","终局后不能继续落子");
+            game.play(m,0);
+        }
+        return game.history();
     }
     @PostMapping("/rules") public Map<String,Object> rules(@RequestBody Query q) {
         Game g=new Game(q.fen());
