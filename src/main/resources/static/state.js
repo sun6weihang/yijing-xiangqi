@@ -2,7 +2,7 @@ import {START} from './board.js'
 export const state={
   page:'hall',user:null,view:null,cursor:null,selected:'',hint:'',flipped:false,room:null,
   busy:false,history:false,opening:null,puzzle:null,previous:null,preview:null,
-  timeReceived:0,sound:localStorage.getItem('sound')!=='off',
+  timeReceived:0,
   motion:localStorage.getItem('motion')!=='off',showHints:localStorage.getItem('hints')!=='off',
   opts:{mode:'AI',side:1,level:'NORMAL',seconds:600,rules:'XQ2020',fen:''}
 }

@@ -1,0 +1,21 @@
+弈境 · 音乐、吃子和终局特效实测
+Java 17 / Playwright Edge / 临时数据库
+
+通过 111 项 Java 测试、40 个固定棋局、10 种经典杀法演示和 26 个绝杀局面。
+已检查背景音乐循环、音量记忆、落子叩击、吃子碎响、将军、求和、和棋、绝杀和重播。
+联机对弈双方及观战者均通过声音和画面同步检查。
+
+node qa/isolated.mjs audio.cjs effects.cjs online.cjs
+
+PASS offer, decline, second offer and agreed draw visuals and sounds once at each seat and spectator
+PASS 10 guided demonstrations, mobile alignment, rapid switch, reduced motion, no game history created
+PASS 26 Java-adjudicated mates, both colors, including generic fallback and a capture
+PASS all four draw reasons: agreement, material, move limit and repetition
+PASS visibility pause and resume, music stays enabled after effects-only change and reload
+PASS native music + sound effects, loop crossing, automatic duck and restore, mute, independent sliders and preview. Peak levels [ 0.09024155139923096, 0.3768520951271057 ]
+PASS valid moves only, impact timing, capture callout, single-step replay, local offer, draw and end replay
+PASS all 10 classic endings with matching audio sequences and simultaneous double check
+PASS stalemate, check, capture-mate, animation independent of audio, silence after mute, no duplicate player
+
+Tests run: 111, Failures: 0, Errors: 0, Skipped: 0
+PASS 40 / 40 legal move sets

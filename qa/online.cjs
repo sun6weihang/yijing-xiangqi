@@ -60,8 +60,15 @@ async function sign(p,name){
    await c.wait('[data-step="4"]')
    await shot(p,'online')
    await shot(o,'watch')
-   for(const pg of [p,q,o])await pg.evaluate(()=>{
+   for(const pg of [p,q,o])await pg.evaluate(async()=>{
      window.eventsSeen=[]
+     window.soundsSeen=[]
+     const {cues}=await import('./audio/cues.js')
+     const start=AudioBufferSourceNode.prototype.start
+     AudioBufferSourceNode.prototype.start=function(time,offset,duration){
+       window.soundsSeen.push(Object.keys(cues).find(k=>Math.abs(cues[k][0]-offset)<.0001))
+       return start.apply(this,arguments)
+     }
      new MutationObserver(()=>{
        const event=document.querySelector('[data-effect]')
        if(event)window.eventsSeen.push([event.dataset.effect,event.querySelector('.fx-detail').textContent])
@@ -81,8 +88,11 @@ async function sign(p,name){
    await d.wait('.offer')
    await d.click('.offer [data-do="draw"]'); await d.action('confirm')
    for(const x of [a,d,c])await x.wait('.outcome')
-   for(const pg of [p,q,o])assert.deepEqual(await pg.evaluate(()=>window.eventsSeen.map(e=>e[0])),['offer','offer','draw'])
-   console.log('PASS offer, decline, second offer and agreed draw effects shown once at each seat and spectator')
+   for(const pg of [p,q,o]){
+     assert.deepEqual(await pg.evaluate(()=>window.eventsSeen.map(e=>e[0])),['offer','offer','draw'])
+     assert.deepEqual(await pg.evaluate(()=>window.soundsSeen),['offer','offer','draw'])
+   }
+   console.log('PASS offer, decline, second offer and agreed draw visuals and sounds once at each seat and spectator')
    assert.equal(await p.locator('.outcome').textContent(),await q.locator('.outcome').textContent())
    assert.match(await o.locator('.outcome').textContent(),/和棋/)
    await a.action('close');await a.action('leave')

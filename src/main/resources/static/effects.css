@@ -18,6 +18,20 @@
   20%{opacity:1}
   100%{opacity:0;transform:rotate(var(--angle)) translateY(calc(-10cqw - var(--reach))) scale(.45)}
 }
+.take-slash{position:absolute;inset:0;transform:rotate(-34deg)}
+.take-slash:before,.take-slash:after{content:'';position:absolute;top:39%;left:-103%;width:306%;height:23%;clip-path:polygon(0 38%,77% 0,100% 26%,84% 51%,95% 57%,34% 73%,7% 100%,18% 61%);background:linear-gradient(90deg,#ac391200,#ffdf7b 30%,#fffee1 51%,#ffda68 84%,#a7401200);animation:fx-cut .44s .105s cubic-bezier(.12,.53,.2,1) both}
+.take-slash:after{height:7%;top:66%;width:242%;background:#b43e12c9;animation-delay:.145s}
+@keyframes fx-cut{0%{transform:translateX(-27%) scaleX(.01);opacity:0}27%{opacity:1}62%{opacity:.9;transform:translateX(4%) scale(1.04,.69)}100%{opacity:0;transform:translateX(21%) scale(1.19,.09)}}
+.take-title{position:absolute;z-index:7;pointer-events:none;width:34%;aspect-ratio:2.42;display:flex;align-items:center;justify-content:center;gap:1.75cqw;transform:translate(-50%,-50%) rotate(-5deg);animation:take-life .84s .165s ease-out both;filter:drop-shadow(0 .48cqw .57cqw #43180973)}
+.take-title:before{content:'';position:absolute;inset:0;background:linear-gradient(101deg,#a93722,#651e15 63%,#902918);mask:url(./art/stroke.webp) center/100% 100%;animation:fx-write .18s .165s ease-out both}
+.take-title.black:before{background:linear-gradient(104deg,#245142,#102b23 60%,#11261e)}
+.take-title span{position:relative;font:normal 6.85cqw/1 var(--brush);letter-spacing:.06em;color:#fff2c7;text-shadow:0 .26cqw .6cqw #28120080;animation:fx-sign .21s .225s ease-out both}
+.take-title b{position:relative;color:#ffe0a4;border:.24cqw solid currentColor;font:normal 2.8cqw/1 var(--brush);border-radius:.43cqw;padding:.29cqw;animation:fx-stamp .2s .327s ease-out both}
+@keyframes take-life{
+  0%{opacity:0;transform:translate(-61%,-39%) rotate(-8deg) scale(.75)}
+  15%,66%{opacity:1;transform:translate(-50%,-50%) rotate(-5deg)}
+  100%{opacity:0;transform:translate(-48%,-68%) rotate(-4deg) scale(1.03)}
+}
 
 /* A board-sized stage keeps the diagram aligned at every zoom level and never
    takes focus or intercepts a move, even while a draw request is on screen. */
@@ -115,6 +129,6 @@
 }
 @media(max-width:360px){.subnav button svg{display:none}}
 @media(prefers-reduced-motion:reduce){
-  .fx-stage,.take-fx,.fx-agree{display:none}
+  .fx-stage,.take-fx,.take-title,.fx-agree{display:none}
   dialog[open]{animation:none}
 }

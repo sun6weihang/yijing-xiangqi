@@ -4,6 +4,9 @@
 *.woff2 binary
 *.jpg binary
 *.mp4 binary
+*.mp3 binary
+*.wav binary
+*.ttf binary
 *.docx binary
 *.pptx binary
 *.pdf binary

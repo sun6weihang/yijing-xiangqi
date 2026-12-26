@@ -20,11 +20,15 @@
 
 ![本地对弈第六手与评审](docs/images/board.jpg)
 
-**对局特效**在吃子时显示棋子裂开和落点光圈，在求和时提示双方，并在和棋时写明原因。绝杀会标出进攻路线和关键棋子。进入「棋局研习 → 杀法演示」可以直接播放十种杀法，演示不计入战绩。赛后报告和历史棋谱支持「重看终局」。右上角「偏好设置 → 走棋动画」可关闭动效。系统开启减少动态效果时保留静态讲解。
+**音乐与音效**在首次点击页面或按键后启用。原创古风曲《松间对弈》循环播放，落子有木棋叩击声，吃子时配合碎响展示金光、飞斩和「吃卒」等水墨题字。将军、求和、和棋、困毙和绝杀各有提示音。点右上角喇叭可一键静音，点齿轮可分别调节音乐和音效，也可以直接试听落子、吃子和绝杀。完整包内有约 47 秒的有声视频「弈境-对局特效演示.mp4」和单独的「松间对弈.mp3」。
+
+![红兵吃卒时的碎片和题字](docs/images/audio-capture.jpg)
+
+**对局特效**在求和时提示双方，并在和棋时写明原因。绝杀会标出进攻路线和关键棋子。进入「棋局研习 → 杀法演示」可以直接播放十种杀法，演示不计入战绩。赛后报告和历史棋谱支持「重看终局」。右上角「偏好设置 → 走棋动画」可单独关闭动效。系统开启减少动态效果时保留静态讲解。
 
 ![马后炮的马控两翼与炮击线路](docs/images/effects-mate.jpg)
 
-[杀法识别与测试说明](docs/对局特效.md)　[手机上的重炮演示](docs/images/effects-phone.jpg)　[求和提示](docs/images/effects-offer.jpg)
+[音乐、杀法与测试说明](docs/对局特效.md)　[手机尺寸下的声音设置](docs/images/audio-phone.jpg)　[重炮演示](docs/images/effects-phone.jpg)　[求和提示](docs/images/effects-offer.jpg)
 
 **赛后报告**列出双方平均分、失误次数和最低分的三手棋。点某一手可返回相应局面。
 
@@ -92,7 +96,7 @@ mvn -B -ntp test
 | `src/main/java/cn/yijing/chess` | 纯 Java 规则、FEN、ICCS、中文记谱、终局与局面自测 |
 | `ai` 与 `play` 包 | Alpha-Beta 搜索、固定深度评审、棋钟和对局控制 |
 | `web` 和 `store` 包 | Spring Boot 4.2.1、WebSocket、SQLite JDBC 3.51.1.0、补传和排行榜 |
-| `src/main/resources/static` | 原生 JavaScript、CSS、SVG 棋盘和离线字体、插图 |
+| `src/main/resources/static` | 原生 JavaScript、CSS、SVG 棋盘和离线字体、插图、音乐与音效 |
 | `src/test` 与 `qa` | JUnit Jupiter 测试、Node 验收、Playwright 和演示录制脚本 |
 | `docs` | 设计、协议、测试表、开发记录、运行截图和测量数据 |
 

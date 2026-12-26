@@ -1,4 +1,5 @@
-import {Chessboard,START,color,unpack,coords,clickSound,motionAllowed} from './board.js'
+import {Chessboard,START,color,unpack,motionAllowed} from './board.js'
+import {initSound,muteAll,audible,setAudio,sceneSound,stopSounds,audition} from './sound.js'
 import {clearScene,offerScene,endScene} from './effects.js'
 import {$,$$,esc,icon,btn,ib,modal,close,toast,token,remember,forget,api,notationText,download,sideName,group} from './common.js'
 import {state as s,chess,at,shownFen,resetSelection,onTurn,active,watching} from './state.js'
@@ -6,22 +7,22 @@ import {renderSetup,renderRoom} from './setup.js'
 import {renderMatch,updateClock,reportBody} from './match.js'
 import {puzzles,openings} from './content.js'
 import {join,disconnect,transmit} from './net.js'
-import {library,libraryAction,openLogin,openProfile,settings,handleForm} from './pages.js'
+import {library,libraryAction,openLogin,openProfile,settings,refreshMixer,handleForm} from './pages.js'
 
 const board=new Chessboard($('#board'),square=>guard(()=>choose(square)))
 const nav=[['hall','hall','对弈大厅'],['study','book','棋局研习'],['history','history','对局记录'],['ranking','trophy','排行榜']]
 let polling=false,shownResult='',lost=false,confirmAction=null,reportTimer,waitingForReview=false
 function header(){
   $('#nav').innerHTML=nav.map(([key,ico,title])=>'<a href="#'+key+'" class="'+(s.page===key?'active':'')+'" '+(s.page===key?'aria-current="page"':'')+'>'+icon(ico,18)+title+'</a>').join('')
-  $('#audio').innerHTML=icon(s.sound?'sound':'mute',20)
-  $('#audio').title=s.sound?'关闭音效':'开启音效'
+  $('#audio').innerHTML=icon(audible()?'sound':'mute',20)
+  $('#audio').ariaLabel=$('#audio').title=audible()?'关闭全部声音':'开启声音'
   $('#settings').innerHTML=icon('gear',20)
   $('#profile').innerHTML='<span class="avatar"></span><strong>'+esc(s.user?.kind==='USER'?s.user.name:'访客棋手')+'</strong>'+icon('down',15)
   $('#profile').ariaLabel='个人中心'
 }
 function display(){
   const g=chess(),i=at(),current=g?.steps[i-1]
-  board.draw({fen:shownFen(),gameId:g?.id||'',ply:i,flipped:s.flipped,selected:s.selected,legal:s.showHints?(s.view?.legal||s.preview?.legal||[]):[],
+  board.draw({fen:shownFen(),gameId:g?.id||'',ply:i,terminal:!!g?.result&&i===g.steps.length,flipped:s.flipped,selected:s.selected,legal:s.showHints?(s.view?.legal||s.preview?.legal||[]):[],
     last:current?.move||'',check:current?.check??(i===0&&s.view?.game.steps.length===0?s.view.check:s.preview?.check),
     side:i!==0?-current.side:shownFen().split(' ')[1]==='b'?-1:1,readonly:s.view?!onTurn():!!s.room,animate:s.motion,hint:s.hint})
   const banner=$('#banner')
@@ -49,7 +50,7 @@ function render(){
 async function navigate(){
   const page=location.hash.slice(1)
   s.page=nav.some(([id])=>id===page)?page:'hall'
-  if(s.page!=='hall')stopScene()
+  if(s.page!=='hall'){stopScene();board.stopMotion()}
   render()
   if(s.page!=='hall')await library(s.page)
   else if(chess()?.result && !s.history && shownResult!==chess().id)showResult()
@@ -67,13 +68,14 @@ function notifyError(e){
   }else toast(e.message||'操作失败',e.code==='WRONG_SERVICE'||e.code==='OFFLINE'?9000:2600)
 }
 async function guard(fn){try{await fn()}catch(e){notifyError(e)}}
-function stopScene(){
+function stopScene(silence=true){
   clearTimeout(reportTimer)
   waitingForReview=false
+  if(silence)stopSounds('scene')
   clearScene()
 }
-function openReport(){
-  stopScene()
+function openReport(automatic=false){
+  stopScene(!automatic)
   modal('赛后报告',reportBody(chess()),'report-modal')
 }
 function showResult(animate=false,replay=false){
@@ -82,12 +84,12 @@ function showResult(animate=false,replay=false){
   shownResult=g.id
   stopScene()
   if(s.cursor!=null||$('#dialog').open)return
-  const delay=animate&&s.motion&&!document.hidden?endScene(g,s.flipped):0
-  if(!delay&&!g.report.pending)return openReport()
+  const delay=animate&&!document.hidden?endScene(g,s.flipped,$('#effects'),s.motion):0
+  if(!delay&&!g.report.pending)return openReport(true)
   waitingForReview=!delay
   reportTimer=setTimeout(()=>{
     waitingForReview=false
-    if(chess()?.id===g.id && s.page==='hall' && s.cursor==null && !$('#dialog').open)openReport()
+    if(chess()?.id===g.id && s.page==='hall' && s.cursor==null && !$('#dialog').open)openReport(true)
   },delay||2750)
 }
 function replayEnding(){
@@ -109,19 +111,17 @@ function applyView(next,initial=false){
   if(!prev || initial || prev.game.steps.length!==next.game.steps.length) {
     resetSelection()
     if(s.cursor!==null && s.cursor>=next.game.steps.length)s.cursor=null
-    if(!initial && s.sound && next.game.steps.length>(prev?.game.steps.length||0)){
-      clickSound(!!next.game.steps.at(-1).captured)
-    }
   }
   render()
   if(prev?.drawOffer!==next.drawOffer){
     clearScene()
+    if(prev?.drawOffer)stopSounds('scene')
     if(!initial && next.drawOffer && !next.game.result && s.page==='hall' && s.cursor==null &&
-        !document.hidden && s.motion && motionAllowed())offerScene(next)
+        !document.hidden)offerScene(next,s.motion)
   }
   if(next.game.result && !s.history){
     if(shownResult!==next.game.id)showResult(!initial)
-    else if(waitingForReview&&!next.game.report.pending)showResult()
+    else if(waitingForReview&&!next.game.report.pending&&!$('#dialog').open)openReport(true)
     else if($('#dialog').open && $('#dialog').classList.contains('report-modal')){
       // Reviews can finish during the animation or after the report was closed.
       // Only update a visible report. Never replay a scene or reopen a dismissed dialog.
@@ -245,6 +245,8 @@ function jump(i){
 async function action(key){
   switch(key){
     case 'start':return start()
+    case 'unmute':muteAll();refreshMixer();header();return
+    case 'try-tap':case 'try-take':case 'try-mate':return audition(key.slice(4))
     case 'close':return close()
     case 'confirm':{const fn=confirmAction;confirmAction=null;close();return fn?.()}
     case 'new':return entry(()=>hall())
@@ -259,6 +261,7 @@ async function action(key){
         return toast('请在己方行棋时提和')
       const propose=g.mode==='ONLINE'&&!accept
       // A local game has no pending-offer state. Its two players share this dialog.
+      if(g.mode==='LOCAL')sceneSound('offer')
       const local=g.mode==='LOCAL'&&s.motion&&motionAllowed()
       const mark=local?'<div class="fx-agree" aria-hidden="true"><i class="chip red">帅</i><b>求和</b><i class="chip">將</i></div>':''
       return confirm(propose?'向对方提和':'确认和棋',propose?'对方同意后本局以和棋结束。':accept?'同意对方的提和请求后，本局立即结束。':'请确认双方均同意和棋。',propose?'发送提和':'同意和棋',()=>send('DRAW'),mark)
@@ -314,12 +317,17 @@ function loadRecord(g,opening=null){
     clock:{red:remaining(1),black:remaining(-1)}}
   hall()
 }
-const callbacks={render,entry,hall,start,loadRecord,reset,confirm,refresh:()=>navigate(),sound:toggleSound}
-function toggleSound(){s.sound=!s.sound;localStorage.setItem('sound',s.sound?'on':'off');if(s.sound)clickSound();header()}
-$('#audio').onclick=toggleSound
+const callbacks={render,entry,hall,start,loadRecord,reset,confirm,refresh:()=>navigate()}
+initSound()
+$('#audio').onclick=()=>{muteAll();header()}
 $('#settings').onclick=settings
 $('#profile').onclick=()=>guard(openProfile)
 $('#dialog').addEventListener('click',e=>{if(e.target===$('#dialog'))close()})
+$('#dialog').addEventListener('close',()=>{
+  stopSounds('preview')
+  if($('#dialog').classList.contains('lesson-modal')){stopSounds('scene');stopSounds('move')}
+  if($('#dialog .fx-agree')&&!chess()?.result)stopSounds('scene')
+})
 document.addEventListener('click',e=>guard(async()=>{
   const el=e.target.closest('button')
   if(!el||el.disabled)return
@@ -333,10 +341,21 @@ document.addEventListener('click',e=>guard(async()=>{
   if(step!=null)return jump(Number(step))
   if(op)return action(op)
 }))
+document.addEventListener('input',e=>{
+  if(!e.target.dataset.volume)return
+  setAudio(e.target.dataset.volume,Number(e.target.value))
+  refreshMixer();header()
+})
 document.addEventListener('change',e=>{
   if(e.target.id==='time')s.opts.seconds=Number(e.target.value)
   if(e.target.dataset.pref){
     const name=e.target.dataset.pref
+    if(name==='music'||name==='sound'){
+      setAudio(name,e.target.checked)
+      refreshMixer();header()
+      if(name==='sound'&&e.target.checked)audition('tap')
+      return
+    }
     localStorage.setItem(name,e.target.checked?'on':'off')
     s[name==='hints'?'showHints':name]=e.target.checked
     if(name==='motion'&&!s.motion)stopScene()

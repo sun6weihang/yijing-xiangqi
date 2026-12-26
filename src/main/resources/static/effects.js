@@ -1,6 +1,7 @@
 import {position,unpack,motionAllowed,sideName} from './board.js'
 import {matePattern} from './tactics.js'
 import {esc,reasons} from './common.js'
+import {sceneSound} from './sound.js'
 
 // SVG and the board share a 1000 × 1110 viewBox. Only the drawing is flipped.
 const xy=(sq,flip)=>position(flip?89-sq:sq)
@@ -87,16 +88,21 @@ function play(type,key,body,duration,root=document.getElementById('effects'),pla
   timers.set(root,setTimeout(()=>clearScene(root),duration))
   return duration
 }
-export function offerScene(view){
+export function offerScene(view,animate=true){
+  sceneSound('offer')
+  if(!animate||!motionAllowed())return
   const detail=!view.seat?sideName(view.drawOffer)+'请求和棋':view.drawOffer===view.seat?'等待对方回应':'对方请求和棋'
   return play('propose','offer',lettering('求和',detail),1550)
 }
 export function animatedResult(g){
   return g.result && (g.result.winner===0||['MATE','STALEMATE'].includes(g.result.reason))
 }
-export function endScene(g,flip,root=document.getElementById('effects')){
-  if(!animatedResult(g)||!motionAllowed())return 0
+export function endScene(g,flip,root=document.getElementById('effects'),animate=true){
+  if(!animatedResult(g))return 0
   const result=g.result
+  const pattern=matePattern(g)
+  sceneSound(pattern?.key||(!result.winner?'draw':'stalemate'))
+  if(!animate||!motionAllowed())return 0
   const board=root.previousElementSibling
   const rect=board.getBoundingClientRect()
   if(root.id==='effects'&&(rect.top< -rect.height*.15||rect.bottom>innerHeight+rect.height*.15))
@@ -104,7 +110,6 @@ export function endScene(g,flip,root=document.getElementById('effects')){
   if(!result.winner)return play('peace','draw',harmony()+lettering('和棋',reasons[result.reason]),2300,root)
   const detail=sideName(result.winner)+'胜'+(g.steps.length?' · '+g.steps.at(-1).notation:'')
   if(result.reason==='STALEMATE')return play('blocked','stalemate',lettering('困毙',detail),1980,root)
-  const pattern=matePattern(g)
   const scene=diagram(g,pattern,flip,root.id)+lettering(pattern.title,detail,pattern.key==='mate'?'胜':'绝杀')
   return play('victory',pattern.key,scene,2850,root,titlePosition(pattern,flip))
 }
