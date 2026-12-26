@@ -1,57 +1,52 @@
 {
   "startupMs": [
-    2969,
-    2605,
-    2653,
-    2764
+    3602,
+    3431,
+    3647,
+    3531
   ],
   "games": [
     {
       "reason": "RESIGN",
-      "elapsed": 553
+      "elapsed": 464
     },
     {
       "reason": "AGREED",
-      "elapsed": 768
+      "elapsed": 789
     },
     {
       "reason": "MATE",
-      "elapsed": 770
+      "elapsed": 792
     },
     {
       "reason": "STALEMATE",
-      "elapsed": 776
+      "elapsed": 787
     },
     {
       "reason": "TIMEOUT",
-      "elapsed": 751
+      "elapsed": 627
     },
     {
       "reason": "RESIGN",
-      "elapsed": 656
+      "elapsed": 780
     },
     {
       "reason": "AGREED",
-      "elapsed": 783
+      "elapsed": 774
     },
     {
       "reason": "RESIGN",
-      "elapsed": 533
+      "elapsed": 557
     }
   ],
   "engine": [
     {
-      "ms": 4,
+      "ms": 5,
       "depth": 0,
       "move": "a3a4"
     },
     {
       "ms": 853,
-      "depth": 5,
-      "move": "b2c2"
-    },
-    {
-      "ms": 852,
       "depth": 6,
       "move": "b2c2"
     },
@@ -71,7 +66,7 @@
       "move": "b2c2"
     },
     {
-      "ms": 852,
+      "ms": 853,
       "depth": 6,
       "move": "b2c2"
     },
@@ -81,37 +76,12 @@
       "move": "b2c2"
     },
     {
-      "ms": 852,
-      "depth": 6,
-      "move": "b2c2"
-    },
-    {
-      "ms": 862,
-      "depth": 6,
-      "move": "b2c2"
-    },
-    {
-      "ms": 852,
-      "depth": 6,
-      "move": "b2c2"
-    },
-    {
-      "ms": 852,
-      "depth": 6,
-      "move": "b2c2"
-    },
-    {
       "ms": 853,
       "depth": 6,
       "move": "b2c2"
     },
     {
-      "ms": 852,
-      "depth": 6,
-      "move": "b2c2"
-    },
-    {
-      "ms": 852,
+      "ms": 854,
       "depth": 6,
       "move": "b2c2"
     },
@@ -131,12 +101,42 @@
       "move": "b2c2"
     },
     {
-      "ms": 852,
+      "ms": 853,
       "depth": 6,
       "move": "b2c2"
     },
     {
-      "ms": 852,
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
       "depth": 6,
       "move": "b2c2"
     }
@@ -385,77 +385,77 @@
   ],
   "reviewMs": [
     0,
-    57,
+    67,
+    0,
+    51,
+    0,
+    55,
+    0,
+    56,
+    0,
+    56,
+    0,
+    55,
+    0,
+    55,
+    0,
+    65,
+    0,
+    55,
+    0,
+    54,
     0,
     54,
     0,
     57,
     0,
-    60,
+    58,
     0,
-    60,
+    56,
+    0,
+    54,
+    0,
+    55,
+    0,
+    55,
+    0,
+    56,
     0,
     57,
+    0,
+    54,
+    0,
+    61,
+    0,
+    55,
     0,
     58,
     0,
-    57,
-    0,
-    60,
+    55,
     0,
     58,
     0,
     56,
     0,
-    59,
-    0,
-    60,
-    0,
-    58,
-    0,
-    58,
-    0,
-    58,
-    0,
-    60,
-    0,
-    59,
-    0,
-    58,
-    0,
-    59,
-    0,
-    57,
-    0,
-    57,
-    0,
-    57,
-    0,
-    65,
-    0,
-    50,
+    56,
     0,
     56,
     0,
-    59,
-    0,
-    59,
-    0,
-    59,
+    54,
     0,
     56,
     0,
-    58,
+    54,
+    0,
+    54,
     0,
     58,
-    0,
-    60,
     0
   ],
   "offline": {
     "plies": 67,
     "reason": "MATE",
-    "elapsed": 2111
+    "elapsed": 2171
   },
   "resendMs": 128
 }

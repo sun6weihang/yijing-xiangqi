@@ -31,6 +31,7 @@ public final class Engine {
     private final Set<Long> prior;
     private final long end;
     private final int extensions;
+    private int[] rootMoves;
     private long nodes;
 
     Engine(long end,int extensions,boolean cache,Set<Long> prior) {
@@ -53,6 +54,7 @@ public final class Engine {
         int[] root=new int[Board.CAPACITY];
         int count=b.generate(root);
         if (count==0) throw new IllegalArgumentException("该局面没有合法着法");
+        count=Opening.select(b,level,root,count);
         int chosen=root[0], value=Evaluation.score(b), depth=0;
         long nodes=0;
         long budget=Math.min(Math.max(0,budgetMs-8),switch(level) {
@@ -79,6 +81,7 @@ public final class Engine {
             Set<Long> prior=new HashSet<>();
             for (String fen:earlier) prior.add(hash(Board.parse(fen)));
             Engine e=new Engine(start+budget*1_000_000L,level==Level.NORMAL ? 2 : 5,true,prior);
+            e.rootMoves=Arrays.copyOf(root,count);
             int max=level==Level.NORMAL ? 3 : 12;
             try {
                 for (int d=1;d<=max;d++) {
@@ -134,7 +137,11 @@ public final class Engine {
             }
         }
         int[] list=moves[ply];
-        int n=b.generate(list);
+        int n;
+        if (ply==0 && rootMoves!=null) {
+            n=rootMoves.length;
+            System.arraycopy(rootMoves,0,list,0,n);
+        } else n=b.generate(list);
         if (n==0) return -MATE+ply;
         order(b,ply,n,hint);
         int initial=alpha,best=-INF;

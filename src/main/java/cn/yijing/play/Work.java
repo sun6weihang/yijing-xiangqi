@@ -35,7 +35,8 @@ public class Work {
         } catch (RejectedExecutionException full) { receive.accept(null); }
     }
     void think(Board board,Engine.Level level,long budget,List<String> prior,Consumer<String> receive) {
-        String fallback=board.moves().get(0);
+        // Even when the search queue is full, honor the same opening preferences.
+        String fallback=Engine.choose(board,level,0).move();
         try {
             CompletableFuture.supplyAsync(()->Engine.choose(board,level,budget,prior).move(),computer)
                     .completeOnTimeout(fallback,Math.max(1,Math.min(940,budget)),TimeUnit.MILLISECONDS)

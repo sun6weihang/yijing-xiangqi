@@ -35,6 +35,61 @@ class EngineTest {
         b.play(Move.parse(c.move()));
         assertTrue(b.moves().isEmpty());
     }
+    @Test void centralCannonIsMetByAKnightOnBothWings() {
+        for (String first:List.of("b2e2","h2e2")) {
+            Board b=Board.parse(Board.START);
+            b.play(Move.parse(first));
+            String fen=b.fen();
+            String trade=first.equals("b2e2") ? "h7h0" : "b7b0";
+            assertTrue(b.moves().contains(trade));
+            for (Engine.Level level:Engine.Level.values()) {
+                for (int budget:List.of(0,60)) {
+                    var reply=Engine.choose(b,level,budget);
+                    assertTrue(List.of("b9c7","h9g7").contains(reply.move()),reply.toString());
+                    assertTrue(b.legal(Move.parse(reply.move())));
+                    assertEquals(fen,b.fen());
+                }
+            }
+            assertTrue(b.moves().contains(trade));
+            assertNotNull(Reviewer.review(b,trade));
+        }
+    }
+    @Test void noOpeningHorseSnipesAcrossAllFirstMoves() {
+        Board start=Board.parse(Board.START);
+        assertEquals(44,start.moves().size());
+        for (Engine.Level level:Engine.Level.values()) {
+            for (String first:start.moves()) {
+                Board position=start.copy();
+                position.play(Move.parse(first));
+                int[] moves=new int[Board.CAPACITY];
+                int count=Opening.select(position,level,moves,position.generate(moves));
+                assertTrue(count>0);
+                for (int i=0;i<count;i++) {
+                    String m=Move.text(moves[i]);
+                    assertFalse(List.of("b7b0","h7h0").contains(m),level+" "+first+" "+m);
+                    if (first.equals("b2b9")) assertEquals("a9b9",m);
+                    if (first.equals("h2h9")) assertEquals("i9h9",m);
+                }
+            }
+            int[] moves=new int[Board.CAPACITY];
+            int count=Opening.select(start,level,moves,start.generate(moves));
+            for (int i=0;i<count;i++)
+                assertFalse(List.of("b2b9","h2h9").contains(Move.text(moves[i])));
+        }
+    }
+    @Test void openingsDoNotRestrictPuzzlesOrLaterPlay() {
+        Board played=Board.parse(Board.START);
+        played.play(Move.parse("b2e2"));
+        for (Board b:List.of(Board.parse("3k5/9/7c1/9/9/9/9/7C1/9/5K1N1 b - - 0 1"),
+                Board.parse(played.fen().replace("1 1","1 12")))) {
+            assertTrue(b.moves().contains("h7h0"));
+            int[] legal=new int[Board.CAPACITY];
+            int count=b.generate(legal);
+            int[] before=legal.clone();
+            assertEquals(count,Opening.select(b,Engine.Level.EASY,legal,count));
+            assertArrayEquals(before,legal);
+        }
+    }
     @Test void deterministicReview() {
         Board b=Board.parse(Board.START);
         var first=Reviewer.review(b,"h2e2");

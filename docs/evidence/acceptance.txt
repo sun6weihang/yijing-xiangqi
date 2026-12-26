@@ -1,15 +1,15 @@
-PASS startup to homepage 2969 ms
-PASS game RESIGN 553 ms
-PASS game AGREED 768 ms
-PASS game MATE 770 ms
-PASS game STALEMATE 776 ms
-PASS game TIMEOUT 751 ms
+PASS startup to homepage 3602 ms
+PASS game RESIGN 464 ms
+PASS game AGREED 789 ms
+PASS game MATE 792 ms
+PASS game STALEMATE 787 ms
+PASS game TIMEOUT 627 ms
 PASS duplicate id, tamper rejected 422 and unchanged rankings
 PASS XQ2020 early agreement rejected and CASUAL agreement accepted; both rules persisted
-PASS 20 engine calls max 862 ms, 20 identical reviews
-PASS startup to homepage 2605 ms
+PASS 20 engine calls max 854 ms, 20 identical reviews
+PASS startup to homepage 3431 ms
 PASS standard start to MATE without platform, 67 plies, all reviews ready
-PASS startup to homepage 2653 ms
+PASS startup to homepage 3647 ms
 PASS 3 offline games, real Java restart and resend 128 ms
-PASS startup to homepage 2764 ms
+PASS startup to homepage 3531 ms
 PASS reviewer stopped, game ended and delivered in degraded mode

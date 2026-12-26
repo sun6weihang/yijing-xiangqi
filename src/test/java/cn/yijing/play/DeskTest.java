@@ -83,6 +83,27 @@ class DeskTest {
         d.action(a,"UNDO");
         assertEquals(Board.START,d.view(a).game().fen());
     }
+    @Test void openingReplyAfterUndoAndWithBusyComputerQueue() {
+        for (String rules:List.of("CASUAL","XQ2020")) {
+            for (boolean busy:List.of(false,true)) {
+                work=new Work(job->{
+                    if (busy) throw new java.util.concurrent.RejectedExecutionException();
+                    job.run();
+                },Runnable::run,true,(d,w)->saved.add(d),now::get);
+                var d=desk("AI",180000,rules);
+                for (String first:List.of("b2e2","b2e2","h2e2")) {
+                    d.move(a,first,1);
+                    var g=d.view(a).game();
+                    assertEquals(2,g.steps().size());
+                    assertTrue(List.of("b9c7","h9g7").contains(g.steps().get(1).move()));
+                    assertEquals(0,g.steps().get(1).captured());
+                    assertEquals(2,g.reviews().size());
+                    d.action(a,"UNDO");
+                    assertEquals(Board.START,d.view(a).game().fen());
+                }
+            }
+        }
+    }
     @Test void degradedReviewDoesNotBlockResignation() {
         work=new Work(Runnable::run,Runnable::run,false,(d,w)->saved.add(d),now::get);
         var d=desk("LOCAL",600000);

@@ -1,0 +1,5 @@
+Private Java service ready after 2924 ms
+Running opening.cjs
+Screenshot opening-knight height 900
+PASS 12 opening replies after undo, 6 per wing, both red horses and both black cannons preserved
+PASS first move on b2e2: 马２进３
