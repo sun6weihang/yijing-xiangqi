@@ -2,7 +2,7 @@ param(
     [switch]$Build,
     [string]$HostAddress = $(if ($env:YIJING_HOST) {$env:YIJING_HOST} else {'127.0.0.1'}),
     [ValidateRange(1, 65535)]
-    [int]$Port = $(if ($env:YIJING_PORT) {[int]$env:YIJING_PORT} else {18765})
+    [int]$Port = $(if ($env:YIJING_PORT) {[int]$env:YIJING_PORT} else {18768})
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,13 +35,15 @@ $oldPort = $env:YIJING_PORT
 $oldData = $env:YIJING_DATA
 try {
     $env:YIJING_HOST = $HostAddress
-    $env:YIJING_PORT = [string]$Port
+    if ($PSBoundParameters.ContainsKey('Port') -or $oldPort) {
+        $env:YIJING_PORT = [string]$Port
+    }
     if ([string]::IsNullOrWhiteSpace($env:YIJING_DATA)) {
         $env:YIJING_DATA = Join-Path $root 'data'
     }
 
-    Write-Host "Starting Yijing at http://$HostAddress`:$Port"
-    & $java '--enable-native-access=ALL-UNNAMED' '-Dfile.encoding=UTF-8' -jar $jar
+    Write-Host "Starting Yijing. Use the address printed once the service is ready."
+    & $java '--enable-native-access=ALL-UNNAMED' '-Dfile.encoding=UTF-8' -jar $jar '--desktop'
     if ($LASTEXITCODE -ne 0) {
         throw "Java process exited with code $LASTEXITCODE"
     }

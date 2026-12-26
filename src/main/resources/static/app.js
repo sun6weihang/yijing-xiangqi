@@ -62,7 +62,7 @@ function notifyError(e){
     let warning=$('#modal .form-error')
     if(!warning){warning=document.createElement('p');warning.className='form-error';$('.modal-body').append(warning)}
     warning.textContent=e.message
-  }else toast(e.message||'操作失败')
+  }else toast(e.message||'操作失败',e.code==='WRONG_SERVICE'||e.code==='OFFLINE'?9000:2600)
 }
 async function guard(fn){try{await fn()}catch(e){notifyError(e)}}
 function showResult(){

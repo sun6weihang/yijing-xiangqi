@@ -46,18 +46,34 @@ export function forget(){
   if(localStorage.getItem('session')===token())localStorage.removeItem('session')
   sessionStorage.removeItem('session');sessionStorage.removeItem('match');sessionStorage.removeItem('room')
 }
+const wrongService=()=>Object.assign(new Error('当前地址没有运行弈境。请双击 start.cmd，在新打开的页面操作。'),{code:'WRONG_SERVICE'})
+const offline=()=>Object.assign(new Error('无法连接弈境。请确认启动窗口仍在运行，或双击 start.cmd 重新打开。'),{code:'OFFLINE'})
+async function verifyService(){
+  // An old tab can outlive its Java process. Check the responder without sending user data.
+  let response
+  try{
+    response=await fetch('/health',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(3200)})
+  }catch{throw offline()}
+  if(!response.ok || !response.headers.get('content-type')?.includes('application/json'))throw wrongService()
+  const health=await response.json().catch(()=>null)
+  if(health?.name!=='弈境'||health.status!=='UP'||health.protocol!==1)throw wrongService()
+}
 export async function api(path,data,timeout=6500){
+  const identity=['login','register','guest'].includes(path)
+  if(identity || path==='me' || path==='games')await verifyService()
   const headers={Accept:'application/json'}
-  if(token())headers.Authorization='Bearer '+token()
+  if(!identity && token())headers.Authorization='Bearer '+token()
   if(data!==undefined)headers['Content-Type']='application/json'
   let res
   try {
-    res=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers,body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(timeout),cache:'no-store'})
+    res=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers,body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(timeout),cache:'no-store',credentials:'omit',redirect:'error'})
   }catch{
-    throw Object.assign(new Error('暂时无法连接本机棋局服务，稍后会重新连接'),{code:'OFFLINE'})
+    throw offline()
   }
-  const body=await res.json().catch(()=>({}))
-  if(!res.ok) throw Object.assign(new Error(body.message||'请求失败，请重试'),{code:body.code||'FAILED',status:res.status})
+  if(!res.headers.get('content-type')?.includes('application/json'))throw wrongService()
+  const body=await res.json().catch(()=>null)
+  if(!body)throw wrongService()
+  if(!res.ok) throw Object.assign(new Error(body.message||'棋局服务返回错误（HTTP '+res.status+'），请查看启动窗口。'),{code:body.code||'FAILED',status:res.status})
   return body
 }
 export function download(name,text,type){

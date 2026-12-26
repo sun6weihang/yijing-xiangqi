@@ -11,7 +11,7 @@ call mvn -B -ntp package
 if errorlevel 1 goto failed
 :launch
 set "YJ_OPEN=--open-browser"
-if /i "%~1"=="--no-browser" set "YJ_OPEN="
+if /i "%~1"=="--no-browser" set "YJ_OPEN=--desktop"
 if /i "%~1"=="selftest" set "YJ_OPEN=selftest"
 echo Yijing - Keep this window open while playing. Press Ctrl+C to stop.
 if defined YJ_CASES (

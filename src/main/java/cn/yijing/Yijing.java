@@ -27,11 +27,34 @@ public class Yijing {
         var app = new SpringApplication(Yijing.class);
         boolean open=Arrays.asList(args).contains("--open-browser");
         if (open) app.setHeadless(false);
+        boolean desktop=open || Arrays.asList(args).contains("--desktop");
+        if (desktop && DesktopPort.automatic(args)) {
+            try (DesktopPort port=new DesktopPort()) {
+                int existing=port.running();
+                if (existing>0) {
+                    System.out.println("Yijing is already running.");
+                    showAddress("127.0.0.1",existing,open);
+                    return;
+                }
+                int selected=port.availablePort();
+                if (selected==0) System.out.println("Default port is busy. Using a free port for Yijing.");
+                String[] launch=Arrays.copyOf(args,args.length+1);
+                launch[args.length]="--server.port="+selected;
+                var context=app.run(launch);
+                int actual=context.getEnvironment().getRequiredProperty("local.server.port",Integer.class);
+                port.record(actual);
+                showAddress("127.0.0.1",actual,open);
+            }
+            return;
+        }
         var context=app.run(args);
         var env = context.getEnvironment();
         String host=env.getProperty("server.address","127.0.0.1");
+        showAddress(host,env.getRequiredProperty("local.server.port",Integer.class),open);
+    }
+    private static void showAddress(String host,int port,boolean open) {
         if (host.equals("0.0.0.0") || host.equals("::")) host="127.0.0.1";
-        String url="http://"+(host.contains(":")?"["+host+"]":host)+":"+env.getProperty("local.server.port");
+        String url="http://"+(host.contains(":")?"["+host+"]":host)+":"+port+"/";
         System.out.println("Yijing  "+url);
         if (open) {
             try {

@@ -1,0 +1,3 @@
+PASS busy default, unrelated HTML response, free fallback port and repeated launch
+PASS stale page blocked account and game POST before sending any data
+PASS register, sign out, sign in, 3-minute NORMAL game as red and computer reply

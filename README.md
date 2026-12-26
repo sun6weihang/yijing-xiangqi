@@ -6,9 +6,9 @@
 
 1. **解压。** 在 Windows 10 或 11 的 x64 电脑上，把完整交付包解压到可写目录。保留 `runtime`、`target` 和 `start.cmd` 的相对位置。压缩包内附 Java 17 和已构建的程序，可离线启动。
 2. **运行。** 双击 `start.cmd`。脚本启动同一进程内的网页、裁判、联机、评审和本地验收平台，随后尝试打开默认浏览器。请保留命令窗口。也可在 PowerShell 中运行 `.\start.cmd --no-browser` 仅启动服务。
-3. **开局。** 若页面没有自动打开，请访问 [对弈大厅](http://127.0.0.1:18765/)。选人机或本地双人，点「开始对弈」。点棋子后再点绿色落点。完成对局后可在「对局记录」复盘。结束服务用 Ctrl+C。
+3. **开局。** 以启动窗口中 `Yijing` 后的网址为准。默认地址为 [对弈大厅](http://127.0.0.1:18768/)，端口被占用时会自动换用空闲端口。选人机或本地双人，点「开始对弈」。点棋子后再点绿色落点。完成对局后可在「对局记录」复盘。结束服务用 Ctrl+C。
 
-[健康检查](http://127.0.0.1:18765/health) 会返回含 `"status":"UP"` 的 JSON。验收时建议先看 [系统设计](docs/系统设计.md)、[测试与复跑](docs/测试用例与结果.md)、[联机协议](docs/WebSocket协议.md) 和 [开发记录](docs/开发记录.md)。完整交付包另附带章节的实机演示视频和可打印的项目报告。
+在实际地址后打开 `/health`，应看到 `"name":"弈境"` 和 `"status":"UP"`。若旧标签页提示地址有误，请关掉旧标签页并双击 `start.cmd`。同一目录的程序已在运行时，默认启动器会重新打开它。验收时建议先看 [系统设计](docs/系统设计.md)、[测试与复跑](docs/测试用例与结果.md)、[联机协议](docs/WebSocket协议.md) 和 [开发记录](docs/开发记录.md)。完整交付包另附带章节的实机演示视频和可打印的项目报告。
 
 ## 功能截图
 
@@ -50,7 +50,7 @@
 
 ```sh
 mvn -B -ntp package
-java -jar target/yijing.jar
+java -jar target/yijing.jar --desktop
 ```
 
 在 Windows 上，`.\start.cmd` 找不到 JAR 时会调用 Maven。改动源码或网页资源后请重新打包。交付包中的 `弈境源码.bundle` 保存本地 main 分支的提交历史，可用 `git clone 弈境源码.bundle yijing` 还原独立仓库。
@@ -94,12 +94,12 @@ mvn -B -ntp test
 [环境变量样例](.env.example)列出支持的配置。请通过当前终端或 IDE 设置，程序不自动解析 .env。默认监听本机。局域网联机时可在自己的可信网络中指定服务器的局域网 IP，其他设备访问同一 IP 和端口。普通 HTTP 会明文传输信息，公开部署须使用 HTTPS 和 WSS，并限制数据目录权限。
 
 ```powershell
-# 默认端口被占用时，可以关闭旧实例或换端口
-$env:YIJING_PORT='18768'
+# 需要固定端口时再手动设置。设置后不再自动更换端口。
+$env:YIJING_PORT='18770'
 .\start.cmd
 ```
 
-- `YIJING_HOST` 默认 `127.0.0.1`，`YIJING_PORT` 默认 `18765`，`YIJING_DATA` 默认 `./data`。数据库会在首次启动时创建。
+- `YIJING_HOST` 默认 `127.0.0.1`，`YIJING_PORT` 默认 `18768`，`YIJING_DATA` 默认 `./data`。数据库会在首次启动时创建。
 - `YIJING_REVIEW_ENABLED=false` 可演示评审降级。外部平台可设置 `YIJING_PLATFORM_URL` 与 `YIJING_PLATFORM_TOKEN`。请先核对[上报契约](docs/系统设计.md)，校方协议可能不同。
 - 账号、密码派生值、会话摘要和历史仅属于当前数据目录。请勿将数据库、.env 或真实平台密钥提交到 Git，也不要将已使用过的运行目录整体转发给他人。
 - 字体子集来自 Ma Shan Zheng，许可见 [SIL OFL 1.1](src/main/resources/static/art/OFL.txt)。完整包中的 Azul Zulu OpenJDK 17 运行环境保留原始许可、声明和源码获取说明，见 `runtime/legal` 和 `runtime/readme.txt`。
