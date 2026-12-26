@@ -1,7 +1,8 @@
-弈境邀请联机验证 · Windows 11 x64 / Java 17 / 无头 Edge
+弈境同网邀请实测 · Windows 11 x64 / Java 17 / 无头 Edge
 
-本机回环及局域网入口。使用隔离游戏，不写入玩家数据库。
+独立游戏和回环地址。注册、走棋和模拟断线全部使用临时数据。
 PASS invitation and QR created for local network
+PASS offline room QR, six digits including leading zeroes, partial and cleared input
 PASS invitation required for game, assets, profiles and room connections
 PASS invited player entered the game
 PASS invited player joined the host
@@ -10,26 +11,26 @@ PASS direct host plus invited mobile player and spectator in the same room
 PASS four synchronized moves, refresh/rejoin, spectator, audio, room number and cookies
 PASS shared entrance closed and invitation removed
 PASS lan Windows launcher, game port reuse, repeated open, stop, cleanup and invitation rotation
-PASS reconnect after 451 ms, position and clock
-PASS reconnect after 20049 ms, position and clock
-PASS disconnect loss after 60165 ms
+PASS reconnect after 453 ms, position and clock
+PASS reconnect after 20071 ms, position and clock
+PASS disconnect loss after 60142 ms
 
-无线网卡地址验证。以下测试从同一台电脑访问该地址，未使用第二部实体手机。
+同网邀请。独立游戏绑定本机的无线网卡私有地址，三个浏览器会话都在本机运行。
 PASS invitation and QR created for local network
+PASS offline room QR, six digits including leading zeroes, partial and cleared input
 PASS invitation required for game, assets, profiles and room connections
-PASS direct host plus invited mobile player and spectator in the same room
-PASS four synchronized moves, refresh/rejoin, spectator, audio, room number and cookies
-PASS shared entrance closed and invitation removed
-
-Pinggy 免费临时入口。测试账号与观战者从 HTTPS 和 WSS 经过公网转发连接到独立房间。
-PASS invitation and QR created for Pinggy
-PASS browser confirmed Pinggy notice
 PASS invited player entered the game
 PASS invited player joined the host
-PASS browser confirmed Pinggy notice
 PASS invited player entered the game
 PASS direct host plus invited mobile player and spectator in the same room
 PASS four synchronized moves, refresh/rejoin, spectator, audio, room number and cookies
 PASS shared entrance closed and invitation removed
 
-外部服务状态只代表测试时刻。曾观察到 Cloudflare 返回 HTTP 429 和 Pinggy 提前断开。重新申请 Pinggy 后再次验证网页、首次确认和房间连接。邀请、地址与会话信息均不写入交付记录。
+房主的现有邀请。只校验页面、二维码和房间连接。登录界面使用模拟访客，不在正式数据库注册账号或创建房间。
+PASS saved invitation QR matches the rendered room code
+PASS ZXing decoded both lobby images and three room QR codes including leading zeroes
+PASS no online QR requests and no horizontal overflow at seven widths
+PASS phone invite retained the room number with leading zeroes
+PASS live protected invitation, mobile login, health, board, sound and real room socket with sign-in required, no real API writes.
+
+未用第二台实体设备验证。连到同名 Wi-Fi 的设备仍可能因网络隔离无法互访。

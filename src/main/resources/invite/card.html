@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>弈境 · @@MODE@@邀请</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>弈境 · 同网联机邀请</title>
 <style>
 *{box-sizing:border-box}
 :root{color:#203e35;background:#f5f1e6;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
@@ -28,10 +29,12 @@ button{color:white;border:none;background:#225d50;cursor:pointer;padding:10px 20
 button:hover{background:#16483d}
 button:disabled{opacity:.55;cursor:default}
 output{font-size:14px;color:#87502c}
-#time{font-size:14px;font-weight:600;color:#8a3927}
 figure{margin:0;text-align:center}
 img{display:block;width:100%;border-radius:10px;border:1px solid #dedbcb}
 figcaption{margin-top:10px;color:#54675e;font-size:14px}
+figure a{display:inline-block;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+figure[aria-disabled=true] img{visibility:hidden}
+figure[aria-disabled=true] a{display:none}
 footer{border-top:1px solid #dedbcb;padding-top:18px;color:#58685f;font-size:14px}
 footer strong{color:#873625}
 @media(max-width:710px){body{padding:14px}main{padding:22px}section{grid-template-columns:minmax(0,1fr);gap:22px}figure{margin:auto;width:min(236px,100%)}.brand{font-size:20px}header a{font-size:14px}h1{font-size:26px}.tools{flex-wrap:wrap}}
@@ -39,49 +42,51 @@ footer strong{color:#873625}
 </head>
 <body>
 <main>
-  <header><div class="brand"><i>弈</i>@@MODE@@</div><a href="@@GAME@@/#hall" target="_blank" rel="noopener noreferrer">打开我的大厅 ↗</a></header>
+  <header><div class="brand"><i>弈</i>同网联机</div><a href="@@GAME@@/#hall" target="_blank" rel="noopener noreferrer">打开我的大厅 ↗</a></header>
   <section>
     <div>
-      <h1>邀棋友，下一局</h1>
-      <div id="time" hidden></div>
-      <p>在「联机对弈」创建房间，把邀请链接和房号发给朋友。两人分别登录各自账号，入座后都点「准备就绪」。</p>
+      <h1>连上同一个 Wi-Fi，扫码入局</h1>
+      <p>在「联机对弈」创建房间，把六位房号填到下方。朋友扫码或打开链接，登录自己的账号后点「加入房间」。双方都点「准备就绪」即可开始。</p>
       <label>带上房间号<input inputmode="numeric" maxlength="6" placeholder="选填 6 位数字" autocomplete="off"></label>
       <textarea readonly rows="3" aria-label="完整邀请链接" spellcheck="false">@@LINK@@</textarea>
       <div class="tools"><button>复制邀请链接</button><output aria-live="polite"></output></div>
     </div>
-    <figure><img src="data:image/png;base64,@@QR@@" alt="联机大厅邀请二维码"><figcaption>扫码进大厅，再输入房号</figcaption></figure>
+    <figure><img src="data:image/png;base64,@@QR@@" alt="同网联机邀请二维码"><figcaption aria-live="polite">扫码进大厅，再输入房号</figcaption><a id="save" download="弈境-同网邀请.png">保存二维码</a></figure>
   </section>
-  <footer>@@TIP@@<br><strong>仅分享给认识的棋友。</strong> 对局中请保持电脑联网，保留游戏和分享进程。双击「停止分享.cmd」可以让邀请失效。</footer>
+  <footer><strong>只在可信的 Wi-Fi 下分享给认识的棋友。</strong> 同网连接使用明文 HTTP，请用游戏专用密码。若校园网限制设备互访，可让双方连接同一个手机热点，再重新开启分享。<br>对局中请保留游戏和分享窗口。双击「停止分享.cmd」可关闭邀请。</footer>
 </main>
+<script>@@QR_SCRIPT@@</script>
 <script>
 const field=document.querySelector('input'),link=document.querySelector('textarea'),copy=document.querySelector('button'),note=document.querySelector('output')
-const base=link.value
-const expiry=@@EXPIRES@@
-if(expiry){
-  const time=document.getElementById('time')
-  time.hidden=false
-  const refresh=()=>{
-    const left=Math.ceil((expiry-Date.now())/60000)
-    time.textContent=left>0?'预计还可使用 '+left+' 分钟'+(left<=10?'，建议先结束本局再重新分享。':''):'邀请已到期。请双击「备用联机.cmd」获取新链接。'
-    if(left<=0){
-      field.disabled=copy.disabled=true
-      link.value=''
-      document.querySelector('figure').hidden=true
-      note.textContent=''
-      clearInterval(timer)
-    }
-  }
-  const timer=setInterval(refresh,10000)
-  refresh()
+const base=link.defaultValue,qr=document.querySelector('img'),original=qr.src
+const save=document.querySelector('#save'),caption=document.querySelector('figcaption')
+function roomCode(value){
+  const code=qrcode(0,'M')
+  code.addData(value,'Byte')
+  code.make()
+  const n=code.getModuleCount(),cell=14,canvas=document.createElement('canvas')
+  canvas.width=canvas.height=(n+8)*cell
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='white'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.fillStyle='#132e28'
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)
+    if(code.isDark(y,x))ctx.fillRect((x+4)*cell,(y+4)*cell,cell,cell)
+  return canvas.toDataURL('image/png')
 }
 field.oninput=()=>{
   field.value=field.value.replace(/\D/g,'').slice(0,6)
   const ready=field.value.length===6
   copy.disabled=field.value.length>0&&!ready
   note.textContent=copy.disabled?'房号应有 6 位':''
-  link.value=base+(ready?'.'+field.value:'')
+  link.value=copy.disabled?'':base+(ready?'.'+field.value:'')
   copy.textContent=ready?'复制带房号的链接':'复制邀请链接'
+  qr.parentElement.setAttribute('aria-disabled',String(copy.disabled))
+  caption.textContent=copy.disabled?'请填完六位房号，或清空后邀请进大厅':ready?'扫码加入房间 '+field.value:'扫码进大厅，再输入房号'
+  save.href=qr.src=ready?roomCode(link.value):original
+  save.download=ready?'弈境-房间'+field.value+'.png':'弈境-同网邀请.png'
 }
+field.oninput()
 link.onclick=()=>link.select()
 copy.onclick=async()=>{
   try{await navigator.clipboard.writeText(link.value);note.textContent='已复制，可以发给朋友了'}

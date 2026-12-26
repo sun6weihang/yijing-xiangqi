@@ -9,8 +9,6 @@ if not exist "target\yijing.jar" (
 )
 set "YJ_MODE=%~1"
 if /i "%YJ_MODE%"=="lan" goto launch
-if /i "%YJ_MODE%"=="internet" goto launch
-if /i "%YJ_MODE%"=="pinggy" goto launch
 goto failed
 :launch
 echo Yijing - Keep this window open while sharing. Ctrl+C stops this invitation.
@@ -27,7 +25,7 @@ if errorlevel 1 goto failed
 popd
 exit /b 0
 :failed
-echo Sharing could not start. Your local game is unaffected. See README.md for help.
+echo Sharing could not start. Your local game is unaffected. Check your Wi-Fi connection and open the launcher again.
 if /i not "%~2"=="--no-browser" pause
 popd
 exit /b 1

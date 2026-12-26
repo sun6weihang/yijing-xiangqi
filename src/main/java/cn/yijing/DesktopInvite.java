@@ -12,15 +12,14 @@ import java.util.*;
 final class DesktopInvite {
     private DesktopInvite() {}
     static int run(String[] args) throws Exception {
-        if (args.length==0 || !Set.of("lan","internet","pinggy").contains(args[0]))
-            throw new IllegalArgumentException("Use invite lan, invite internet or invite pinggy");
-        boolean internet=!args[0].equals("lan");
+        if (args.length==0 || !"lan".equals(args[0]))
+            throw new IllegalArgumentException("Only local Wi-Fi sharing is supported. Use invite lan.");
         boolean show=!Arrays.asList(args).contains("--no-browser");
         boolean wait=Arrays.asList(args).contains("--wait");
         var folder=Files.createDirectories(Path.of(System.getenv().getOrDefault("YIJING_DATA","data"),"share").toAbsolutePath());
-        Path card=folder.resolve(args[0]+".html");
-        for (int i=0;i<35 && Files.exists(folder.resolve(args[0]+".html.stop")) &&
-                Files.exists(folder.resolve(args[0]+".html.pid"));i++) Thread.sleep(100);
+        Path card=folder.resolve("lan.html");
+        for (int i=0;i<35 && Files.exists(folder.resolve("lan.html.stop")) &&
+                Files.exists(folder.resolve("lan.html.pid"));i++) Thread.sleep(100);
         if (existing(card,show)) return 0;
         int gamePort=0;
         for (int n=0;n<(wait?90:1);n++) {
@@ -32,7 +31,7 @@ final class DesktopInvite {
             System.out.println("Start Yijing with start.cmd first.");
             return 10;
         }
-        try (var file=FileChannel.open(folder.resolve(args[0]+".lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
+        try (var file=FileChannel.open(folder.resolve("lan.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
              var lock=file.tryLock()) {
             if (lock==null) {
                 System.out.println("Sharing is already starting. Please wait.");
@@ -42,31 +41,16 @@ final class DesktopInvite {
                 }
                 return 1;
             }
-            String ip=internet?"127.0.0.1":lanAddress();
+            String ip=lanAddress();
             var options=new ArrayList<>(List.of("--server.address="+ip,"--server.port=0","--invite.game-port="+gamePort,
                     "--invite.output="+card));
-            if (args[0].equals("pinggy")) options.add("--invite.pinggy=true");
-            else if (internet) {
-                var tunnel=Path.of("tools","cloudflared.exe").toAbsolutePath();
-                if (!Files.isRegularFile(tunnel)) {
-                    System.err.println("Missing tools/cloudflared.exe. See tools/README.md for the official Windows x64 download.");
-                    return 2;
-                }
-                options.add("--invite.tunnel="+tunnel);
-            }
             if (show) options.add("--open-browser");
-            var pending=folder.resolve(args[0]+".html.pending");
-            var cancel=folder.resolve(args[0]+".html.stop");
+            var pending=folder.resolve("lan.html.pending");
+            var cancel=folder.resolve("lan.html.stop");
             Files.deleteIfExists(cancel);
             Files.writeString(pending,Long.toString(ProcessHandle.current().pid()));
             try {InviteServer.launch(options.toArray(String[]::new));}
-            catch (java.util.concurrent.ExecutionException e) {
-                System.err.println(e.getCause().getMessage());
-                return 3;
-            } catch (java.util.concurrent.TimeoutException e) {
-                System.err.println("No connection to the relay service. Please check the network.");
-                return 3;
-            } finally {
+            finally {
                 Files.deleteIfExists(pending);
                 Files.deleteIfExists(cancel);
             }

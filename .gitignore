@@ -1,7 +1,6 @@
 /target/
 /dist/
 /runtime/
-/tools/cloudflared.exe
 /release/
 /.local/
 /data/

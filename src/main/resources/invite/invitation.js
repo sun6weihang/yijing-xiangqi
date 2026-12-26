@@ -1,4 +1,4 @@
-const supplied=location.hash.slice(1)||new URLSearchParams(location.search).get('join')||''
+const supplied=location.hash.slice(1)
 const matched=supplied.match(/^([a-zA-Z0-9_-]{32})(?:\.(\d{6}))?$/)
 const label=document.querySelector('h1'),note=document.querySelector('p'),again=document.querySelector('button')
 async function enter(){
@@ -29,7 +29,7 @@ async function enter(){
     location.replace('/#online')
   }catch{
     label.textContent='暂时连不上房主'
-    note.textContent=location.protocol==='https:'?'请检查网络，并确认房主的异地联机窗口仍在运行。':'请确认与房主连接同一 Wi-Fi。若网络限制设备互访，请改用异地邀请。'
+    note.textContent='请确认与房主连接同一 Wi-Fi，并让房主保持同网联机窗口开启。若公共 Wi-Fi 禁止设备互访，可换用同一个手机热点。'
     again.hidden=false
   }
 }

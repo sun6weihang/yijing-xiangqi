@@ -27,9 +27,9 @@ final class GameGateway extends OncePerRequestFilter {
     final HttpClient client=HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
             .proxy(ProxySelector.of(null)).connectTimeout(Duration.ofSeconds(3)).build();
     final URI game,socket;
-    private final String invite=token(),ticket=token(),cookie;
+    private final String invite=token(),ticket=token();
+    private static final String COOKIE="yijingInvite";
     private final byte[] landing;
-    private final boolean internet;
     private final int network,mask;
     private volatile URI origin;
     private final Semaphore calls=new Semaphore(32);
@@ -45,27 +45,21 @@ final class GameGateway extends OncePerRequestFilter {
             return ++used<=limit;
         }
     }
-    GameGateway(InetAddress bind,int port,boolean internet) throws IOException {
+    GameGateway(InetAddress bind,int port) throws IOException {
         if (port<1 || port>65535) throw new IllegalArgumentException("Invalid game port");
-        this.internet=internet;
         game=URI.create("http://127.0.0.1:"+port);
         socket=URI.create("ws://127.0.0.1:"+port+"/ws");
-        cookie=internet ? "__Host-yijingInvite" : "yijingInvite";
         short prefix=NetworkInterface.getByInetAddress(bind).getInterfaceAddresses().stream()
                 .filter(x->x.getAddress().equals(bind)).findFirst().orElseThrow().getNetworkPrefixLength();
-        mask=bind.isLoopbackAddress() ? -1 : -1 << (32-Math.max(1,prefix));
+        if(prefix<1 || prefix>32) throw new IOException("Invalid network prefix for Wi-Fi sharing");
+        mask=bind.isLoopbackAddress() ? -1 : -1 << (32-prefix);
         network=ByteBuffer.wrap(bind.getAddress()).getInt() & mask;
         try (var in=GameGateway.class.getResourceAsStream("/invite/landing.html")) {
             landing=Objects.requireNonNull(in).readAllBytes();
         }
     }
     void enable(String url) { origin=URI.create(url); }
-    String link() {
-        // Pinggy's confirmation button reassigns the browser URL. A fragment-only navigation
-        // would leave a first-time visitor on that notice until they manually reloaded.
-        boolean screened=origin.getHost().endsWith(".run.pinggy-free.link");
-        return origin+(screened?"/i?join=":"/i#")+invite;
-    }
+    String link() {return origin+"/i#"+invite;}
     private static String token() {
         byte[] bytes=new byte[24]; RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -83,7 +77,7 @@ final class GameGateway extends OncePerRequestFilter {
     private boolean admitted(HttpServletRequest request) {
         var cookies=request.getCookies();
         if (cookies!=null) for (var c:cookies)
-            if (cookie.equals(c.getName()) && MessageDigest.isEqual(ticket.getBytes(StandardCharsets.UTF_8),
+            if (COOKIE.equals(c.getName()) && MessageDigest.isEqual(ticket.getBytes(StandardCharsets.UTF_8),
                     c.getValue().getBytes(StandardCharsets.UTF_8))) return true;
         return false;
     }
@@ -106,16 +100,16 @@ final class GameGateway extends OncePerRequestFilter {
         res.setHeader("Cache-Control","private,no-store");
         URI site=origin;
         if (site==null) {res.setStatus(503);return;}
-        res.setHeader("Content-Security-Policy","default-src 'self'; connect-src 'self' "+
-                (internet?"wss://":"ws://")+site.getAuthority()+
+        res.setHeader("Content-Security-Policy","default-src 'self'; connect-src 'self' ws://"+site.getAuthority()+
                 "; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
-        byte[] remote=InetAddress.getByName(req.getRemoteAddr()).getAddress();
+        var peer=InetAddress.getByName(req.getRemoteAddr());
+        byte[] remote=peer.getAddress();
         String caller=req.getHeader("Origin"),path=req.getRequestURI(),method=req.getMethod();
         boolean get=method.equals("GET"),post=method.equals("POST");
-        if (remote.length!=4 || (ByteBuffer.wrap(remote).getInt() & mask)!=network ||
+        if (remote.length!=4 || !(peer.isSiteLocalAddress() || peer.isLoopbackAddress()) ||
+                (ByteBuffer.wrap(remote).getInt() & mask)!=network ||
                 !site.getAuthority().equalsIgnoreCase(req.getHeader("Host")) ||
-                ((caller!=null || post || path.equals("/ws")) && !site.toString().equals(caller)) ||
-                (internet && !"https".equalsIgnoreCase(req.getHeader("X-Forwarded-Proto")))) {
+                ((caller!=null || post || path.equals("/ws")) && !site.toString().equals(caller))) {
             error(res,403,"请通过房主发来的完整邀请链接进入");return;
         }
         boolean ok=admitted(req);
@@ -135,7 +129,7 @@ final class GameGateway extends OncePerRequestFilter {
             if (data==null || !MessageDigest.isEqual(invite.getBytes(StandardCharsets.UTF_8),data)) {
                 error(res,403,"邀请已失效，请向房主索取新链接");return;
             }
-            res.setHeader("Set-Cookie",cookie+"="+ticket+"; Path=/; HttpOnly; SameSite=Strict"+(internet?"; Secure":""));
+            res.setHeader("Set-Cookie",COOKIE+"="+ticket+"; Path=/; HttpOnly; SameSite=Strict");
             res.setStatus(204);return;
         }
         if (!ok) {error(res,403,"请重新打开房主发来的完整邀请链接");return;}

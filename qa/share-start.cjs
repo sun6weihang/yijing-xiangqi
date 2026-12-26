@@ -1,4 +1,4 @@
-// Windows launcher smoke test with a private game. Pinggy requires an explicit opt-in.
+// Windows launcher smoke test with a private game.
 const {spawn}=require('node:child_process')
 const {once}=require('node:events')
 const {mkdtemp,copyFile,readFile,writeFile,mkdir,access}=require('node:fs/promises')
@@ -13,9 +13,8 @@ const assert=require('node:assert/strict')
   assert.equal(direct.hostname,'127.0.0.1')
   const folder=await mkdtemp(join(tmpdir(),'弈境 联机启动-'))
   const data=join(folder,'独立 data')
-  const backup=process.env.YIJING_TEST_PINGGY_START==='true'
-  const launcher=backup?'备用联机.cmd':'同网联机.cmd'
-  const mode=backup?'pinggy':'lan'
+  const launcher='同网联机.cmd'
+  const mode='lan'
   await mkdir(data);await mkdir(join(folder,'target'))
   const root=resolve(__dirname,'..')
   for(const name of [launcher,'停止分享.cmd','share.cmd'])
@@ -37,7 +36,7 @@ const assert=require('node:assert/strict')
       assert.equal(done.status,0,done.log)
     }
     const ready=async()=>{
-      for(let i=0;i<(backup?700:200);i++){
+      for(let i=0;i<200;i++){
         if(proc.exitCode!==null)throw Error('Launcher exited: '+log)
         const html=await readFile(card,'utf8').catch(()=>'')
         if(html.includes('</html>'))return html
@@ -55,12 +54,9 @@ const assert=require('node:assert/strict')
       const html=await running.ready()
       assert.ok(html.includes(direct.origin+'/#hall'))
       const link=html.match(/<textarea[^>]*>([^\s<]+)<\/textarea>/)[1]
-      if(previous)assert.notEqual(link.split(backup?'?join=':'#')[1],previous.split(backup?'?join=':'#')[1])
-      if(backup){
-        assert.ok(html.includes('最长 60 分钟'))
-        const until=Number(html.match(/const expiry=(\d+)/)[1])
-        assert.ok(until-Date.now()>3500000 && until-Date.now()<=3600000)
-      }
+      if(previous)assert.notEqual(new URL(link).hash,new URL(previous).hash)
+      assert.equal(new URL(link).hostname,'127.0.0.1')
+      assert.ok(html.includes('同网联机'))
       previous=link
       await launch(launcher).check()
       assert.equal(await readFile(card,'utf8'),html)

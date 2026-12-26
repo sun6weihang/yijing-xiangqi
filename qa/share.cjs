@@ -1,4 +1,4 @@
-// Requires qa/isolated.mjs. Public tests require explicit YIJING_TEST_TUNNEL or YIJING_TEST_PINGGY.
+// Requires qa/isolated.mjs. YIJING_TEST_LAN optionally selects a private local adapter.
 const {spawn}=require('node:child_process')
 const {once}=require('node:events')
 const {readFile,mkdtemp,writeFile,access}=require('node:fs/promises')
@@ -8,9 +8,6 @@ const {pathToFileURL}=require('node:url')
 const {randomUUID}=require('node:crypto')
 const {setTimeout:wait}=require('node:timers/promises')
 const {browser,page,host,assert,errors,shot}=require('./browser.cjs')
-const tunnel=process.env.YIJING_TEST_TUNNEL
-const pinggy=process.env.YIJING_TEST_PINGGY==='true'
-const remote=!!tunnel||pinggy
 const bind=process.env.YIJING_TEST_LAN||'127.0.0.1'
 const direct=new URL(host)
 const stamp=randomUUID().replaceAll('-','').slice(0,7),password=randomUUID()
@@ -44,7 +41,7 @@ function ui(p){
   const card=join(dir,'card.html')
   const child=spawn(process.env.YIJING_TEST_JAVA||'java',['--enable-native-access=ALL-UNNAMED','-Dfile.encoding=UTF-8','-Xmx256m','-jar',
     resolve(process.env.YIJING_TEST_JAR||join(__dirname,'../target/yijing.jar')),'share','--server.port=0','--server.address='+bind,
-    '--invite.game-port='+direct.port,'--invite.output='+card,...(tunnel?['--invite.tunnel='+resolve(tunnel)]:pinggy?['--invite.pinggy=true']:[])],
+    '--invite.game-port='+direct.port,'--invite.output='+card],
     {windowsHide:true,cwd:dir,stdio:['ignore','pipe','pipe']})
   let log='',b,background=[]
   for(const pipe of [child.stdout,child.stderr])pipe.on('data',d=>{log=(log+d).slice(-4500)})
@@ -52,16 +49,17 @@ function ui(p){
     const start=Date.now()
     let codeHTML
     do{
-      if(child.exitCode!==null || Date.now()-start>(remote?135000:35000))throw Error('Cannot start share. '+log)
+      if(child.exitCode!==null || Date.now()-start>35000)throw Error('Cannot start share. '+log)
       try{codeHTML=await readFile(card,'utf8')}catch{}
       await wait(160)
     }while(!codeHTML?.includes('</html>'))
     const link=codeHTML.match(/<textarea[^>]*>([^\s<]+)<\/textarea>/)[1]
     const origin=new URL(link).origin
-    assert.match(link,pinggy?/\/i\?join=[A-Za-z0-9_-]{32}$/:/\/i#[A-Za-z0-9_-]{32}$/)
-    assert.equal(new URL(link).protocol,remote?'https:':'http:')
+    assert.match(link,/\/i#[A-Za-z0-9_-]{32}$/)
+    assert.equal(new URL(link).protocol,'http:')
+    assert.equal(new URL(link).hostname,bind)
     assert.ok((await readFile(join(dir,'card.png'))).length>2000)
-    console.log('PASS invitation and QR created for',pinggy?'Pinggy':tunnel?'Cloudflare':'local network')
+    console.log('PASS invitation and QR created for local network')
     b=await browser()
     const main=await page(b)
     const owner=ui(main)
@@ -71,36 +69,40 @@ function ui(p){
     const code=(await main.locator('.code').textContent()).trim()
     assert.match(code,/^\d{6}$/)
     const local=await b.newPage({viewport:{width:1240,height:800}})
+    const external=[]
+    local.on('request',r=>{if(/^https?:/.test(r.url()))external.push(r.url())})
+    local.on('pageerror',e=>errors.push(e.message))
     await local.goto(pathToFileURL(card).href)
+    const original=await local.locator('img').getAttribute('src')
+    await local.locator('input').fill('001')
+    assert.ok(await local.locator('button').isDisabled())
+    assert.equal(await local.locator('textarea').inputValue(),'')
+    assert.ok(await local.locator('img').isHidden())
+    await local.locator('input').fill('001230')
+    assert.equal(await local.locator('textarea').inputValue(),link+'.001230')
+    await local.locator('input').fill('')
+    assert.equal(await local.locator('img').getAttribute('src'),original)
+    assert.equal(await local.locator('textarea').inputValue(),link)
     await local.locator('input').fill(code)
     assert.equal(await local.locator('textarea').inputValue(),link+'.'+code)
-    assert.ok(await local.locator('img').evaluate(img=>img.complete&&img.naturalWidth>=500))
-    if(!remote && bind==='127.0.0.1')await shot(local,'invitation')
+    await local.locator('img').evaluate(img=>img.decode())
+    const roomQR=await local.locator('img').getAttribute('src')
+    assert.notEqual(roomQR,original)
+    assert.equal(roomQR,await local.locator('#save').getAttribute('href'))
+    assert.ok(await local.locator('img').evaluate(img=>img.naturalWidth>=500))
+    assert.equal(await local.locator('figcaption').innerText(),'扫码加入房间 '+code)
+    assert.deepEqual(external,[])
+    console.log('PASS offline room QR, six digits including leading zeroes, partial and cleared input')
+    if(bind==='127.0.0.1')await shot(local,'invitation')
     async function friend(visit,room=''){
       const q=await b.newPage({viewport:{width:390,height:844},locale:'zh-CN',reducedMotion:'reduce'})
-      q.setDefaultTimeout(remote?45000:12000)
-      const consent=async()=>{
-        if(!pinggy)return
-        const enter=q.getByText(/^Enter\s+site$/i).first()
-        if(!await enter.isVisible())return
-        const [nav]=await Promise.all([q.waitForNavigation({waitUntil:'domcontentloaded'}),enter.click()])
-        assert.ok(nav && nav.status()===200,'Confirmation must reach the invitation without a manual reload')
-        console.log('PASS browser confirmed Pinggy notice')
-      }
+      q.setDefaultTimeout(12000)
       q.on('pageerror',e=>errors.push(e.message))
       q.on('response',r=>{if(r.status()>=400)background.push([new URL(r.url()).pathname,r.status()])})
-      if(!visit&&!pinggy){
-        let ready=false
-        for(let i=0;i<(remote?10:1);i++){
-          try{
-            const r=await q.goto(origin+'/',{waitUntil:'domcontentloaded',timeout:15000})
-            await consent()
-            if(r.status()===200 && (await q.locator('body').textContent()).includes('需要房主邀请')){ready=true;break}
-            console.log('Landing HTTP',r.status())
-          }catch(e){console.log('Waiting for route',e.message.split(' at ')[0].slice(0,75))}
-          await wait(1800)
-        }
-        assert.ok(ready,'Public landing page did not become ready')
+      if(!visit){
+        const r=await q.goto(origin+'/',{waitUntil:'domcontentloaded'})
+        assert.equal(r.status(),200)
+        assert.match(await q.locator('body').textContent(),/需要房主邀请/)
         const rejected=await q.evaluate(async()=>{
           const get=async p=>(await fetch(p)).status
           const r=await fetch('/invite',{method:'POST',body:'not-an-invite'})
@@ -110,12 +112,11 @@ function ui(p){
         console.log('PASS invitation required for game, assets, profiles and room connections')
       }
       await q.goto(link+room,{waitUntil:'domcontentloaded'})
-      await consent()
       await q.waitForURL(origin+'/#hall',{waitUntil:'domcontentloaded'})
       await q.waitForFunction(()=>sessionStorage.getItem('session')&&document.querySelector('[data-do=create-room]'))
       const ticket=(await q.context().cookies()).find(c=>c.name.endsWith('yijingInvite'))
       assert.ok(ticket?.httpOnly && ticket.sameSite==='Strict')
-      assert.equal(ticket.secure,remote)
+      assert.equal(ticket.secure,false)
       console.log('PASS invited player entered the game')
       return q
     }

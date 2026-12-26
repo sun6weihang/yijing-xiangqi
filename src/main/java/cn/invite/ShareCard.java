@@ -10,8 +10,6 @@ import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /** A local-only file for the owner. Never published as a web resource or sent to a QR service. */
@@ -39,22 +37,16 @@ final class ShareCard implements AutoCloseable {
         ImageIO.write(image,"png",buffer);
         return buffer.toByteArray();
     }
-    void publish(boolean open) throws Exception {
-        boolean external=link.startsWith("https:");
-        boolean backup=link.contains(".run.pinggy-free.link/");
-        String until=LocalTime.now().plusHours(1).format(DateTimeFormatter.ofPattern("HH:mm"));
-        var png=image();
-        String template;
-        try (var in=getClass().getResourceAsStream("/invite/card.html")) {
-            template=new String(Objects.requireNonNull(in).readAllBytes(),StandardCharsets.UTF_8);
+    private static String resource(String name) throws IOException {
+        try (var in=ShareCard.class.getResourceAsStream("/invite/"+name)) {
+            return new String(Objects.requireNonNull(in).readAllBytes(),StandardCharsets.UTF_8);
         }
-        String html=template.replace("@@QR@@",Base64.getEncoder().encodeToString(png))
+    }
+    void publish(boolean open) throws Exception {
+        var png=image();
+        String html=resource("card.html").replace("@@QR@@",Base64.getEncoder().encodeToString(png))
                 .replace("@@GAME@@",game).replace("@@LINK@@",link)
-                .replace("@@EXPIRES@@",backup?Long.toString(System.currentTimeMillis()+3_590_000L):"0")
-                .replace("@@MODE@@",backup?"备用联机":external?"异地联机":"同网联机")
-                .replace("@@TIP@@",backup?"Pinggy 临时转发约在房主当地时间 "+until+" 到期，最长 60 分钟。首次打开请点 Enter site。链接可能包含网络出口 IP，并含临时邀请码。":
-                        external?"朋友可使用手机流量或其他网络。连接由 Cloudflare 临时转发，重新分享会换网址。"
-                        :"请连接同一 Wi-Fi。此入口使用明文 HTTP，请使用游戏专用密码。公共网络若限制设备互访，可改用异地联机。");
+                .replace("@@QR_SCRIPT@@",resource("qrcode.js"));
         Files.createDirectories(output.getParent());
         if (stopped()) return;
         Files.write(qr,png);
