@@ -7,6 +7,24 @@ import static org.junit.jupiter.api.Assertions.*;
 import static cn.yijing.chess.Board.*;
 
 class RulesTest {
+    @Test void checksHaveRepliesAndMatesDoNot() {
+        assertEquals(6, MateLessons.CHECKS.size());
+        for (var lesson : MateLessons.CHECKS) {
+            var sample = lesson.game();
+            Game game = new Game(sample.initialFen());
+            assertFalse(game.board().checked());
+            assertTrue(game.play(sample.steps().get(0).move(), 0).check(), lesson.name());
+            assertEquals(sample.fen(), game.board().fen());
+            assertNull(game.result(), lesson.name());
+            assertFalse(game.board().moves().isEmpty(), lesson.name());
+        }
+        assertEquals(10, MateLessons.ALL.size());
+        for (var mate : MateLessons.ALL) {
+            assertEquals("MATE", mate.result().reason());
+            assertTrue(Board.parse(mate.fen()).moves().isEmpty());
+        }
+    }
+
     @ParameterizedTest(name="{0}")
     @CsvFileSource(resources="/positions.txt", delimiter='|', emptyValue="")
     void exactSet(String id,String fen,String expected) {

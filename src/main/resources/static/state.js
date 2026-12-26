@@ -1,4 +1,4 @@
-import {START} from './board.js'
+import {START} from './position.js'
 export const state={
   page:'hall',user:null,view:null,cursor:null,selected:'',hint:'',flipped:false,room:null,
   busy:false,history:false,opening:null,puzzle:null,previous:null,preview:null,

@@ -1,21 +1,7 @@
 import {moveSound,stopSounds} from './sound.js'
-export const START = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1'
-export const glyphs = { r:'車', n:'馬', b:'象', a:'士', k:'將', c:'砲', p:'卒', R:'车', N:'马', B:'相', A:'仕', K:'帅', C:'炮', P:'兵' }
-export const color = ch => !ch ? 0 : ch === ch.toUpperCase() ? 1 : -1
-export const sideName = n => n===1 ? '红方' : n===-1 ? '黑方' : '和棋'
-export const coords = i => String.fromCharCode(97+i%9)+(9-Math.floor(i/9))
-export const position = i => [84+104*(i%9),87+104*Math.floor(i/9)]
-export const motionAllowed = () => !matchMedia('(prefers-reduced-motion: reduce)').matches
+import {checkScene,clearCheck} from './effects.js'
+import {glyphs,color,sideName,coords,position,motionAllowed,unpack} from './position.js'
 const digits = '九八七六五四三二一'
-export function unpack(fen) {
-  const cells = []
-  for (let ch of fen.split(' ')[0]) {
-    if (ch === '/') continue
-    if (/\d/.test(ch)) cells.push(...Array(Number(ch)).fill(''))
-    else cells.push(ch)
-  }
-  return cells
-}
 function grid(flipped) {
   let lines='',marks='',numbers=''
   for (let i=0;i<=9;i++) lines+='M84 '+(87+i*104)+'h832'
@@ -40,7 +26,7 @@ function grid(flipped) {
 }
 // Keep the captured piece at the destination until impact. Its two halves are
 // decoration only, so keyboard navigation and the new position stay usable.
-function capture(box,btn,stone,piece,square,terminal){
+function capture(box,btn,stone,piece,square,hideTitle){
   const fx=document.createElement('div')
   fx.className='take-fx'
   fx.setAttribute('aria-hidden','true')
@@ -54,9 +40,9 @@ function capture(box,btn,stone,piece,square,terminal){
   for(const shard of fx.querySelectorAll('.shard'))shard.append(stone.cloneNode(true))
   box.append(fx)
   const [x,y]=position(square)
-  if(!terminal){
+  if(!hideTitle){
     // Keep the inscription beside the impact, away from the landed piece. A
-    // finishing capture leaves the lettering to the game's larger final seal.
+    // check or finishing capture leaves the lettering to the larger seal.
     const mark=document.createElement('div')
     const name=({r:'车',n:'马',c:'炮'})[piece]||glyphs[piece]
     mark.className='take-title'+(color(piece)>0?' black':'')
@@ -90,6 +76,7 @@ export class Chessboard {
   }
   stopMotion(){
     stopSounds('move')
+    clearCheck(this.box.nextElementSibling)
     this.box.querySelectorAll('.take-fx,.take-title').forEach(el=>el.remove())
     for(const a of this.box.getAnimations({subtree:true}))if(a.id==='move')a.cancel()
   }
@@ -99,7 +86,10 @@ export class Chessboard {
     this.lastKey=key
     const forward=this.gameId===gameId && ply===this.ply+1
     if(this.gameId!==gameId||ply<this.ply||this.flipped!==flipped||(!animate&&this.animated))this.stopMotion()
-    else if(selected||ply!==this.ply)this.box.querySelector('.take-title')?.remove()
+    else if(selected||ply!==this.ply){
+      this.box.querySelector('.take-title')?.remove()
+      clearCheck(this.box.nextElementSibling,forward&&!check&&!terminal)
+    }
     this.animated=animate
     this.gameId=gameId
     this.ply=ply
@@ -133,7 +123,12 @@ export class Chessboard {
       if (!this.prev || this.prev[i]!==p) {
         const taken=moved && this.prev[i] && color(this.prev[i])!==color(p)
         if(moved)moveSound(!!taken,moving,check&&!terminal)
-        if(moving&&taken)capture(this.box,btn,btn.firstElementChild,this.prev[i],i,terminal)
+        if(moving&&taken){
+          // Keep a fast reply from overwriting a just-delivered check title.
+          const recentCheck=this.box.nextElementSibling?.querySelector('[data-effect="check"]')
+          capture(this.box,btn,btn.firstElementChild,this.prev[i],i,terminal||check||recentCheck)
+        }
+        if(moving&&check&&!terminal&&!document.hidden)checkScene(fen,side,flipped,this.box.nextElementSibling)
         btn.innerHTML=p?'<span class="stone '+(color(p)>0?'red':'black')+('rnck'.includes(p)?' traditional':'')+'"><span>'+glyphs[p]+'</span></span>':''
         if(moving) {
           const [xa,ya]=position(from), [xb,yb]=position(i)

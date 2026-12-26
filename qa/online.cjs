@@ -63,17 +63,35 @@ async function sign(p,name){
    for(const pg of [p,q,o])await pg.evaluate(async()=>{
      window.eventsSeen=[]
      window.soundsSeen=[]
+     window.wordsSeen=[]
      const {cues}=await import('./audio/cues.js')
+     const {calls}=await import('./audio/voice.js')
      const start=AudioBufferSourceNode.prototype.start
      AudioBufferSourceNode.prototype.start=function(time,offset,duration){
-       window.soundsSeen.push(Object.keys(cues).find(k=>Math.abs(cues[k][0]-offset)<.0001))
+       const word=Object.values(calls).find(([from,len])=>Math.abs(from-offset)<.0001&&Math.abs(len-duration)<.0001)
+       if(word)window.wordsSeen.push(word[2])
+       else window.soundsSeen.push(Object.keys(cues).find(k=>Math.abs(cues[k][0]-offset)<.0001))
        return start.apply(this,arguments)
      }
      new MutationObserver(()=>{
        const event=document.querySelector('[data-effect]')
-       if(event)window.eventsSeen.push([event.dataset.effect,event.querySelector('.fx-detail').textContent])
+       if(event)window.eventsSeen.push([event.dataset.effect,event.querySelector('.fx-detail')?.textContent])
      }).observe(document.querySelector('#effects'),{childList:true})
    })
+   await a.step('e2e6',5)
+   await d.wait('[data-step="5"]')
+   await c.wait('[data-step="5"]')
+   await p.waitForTimeout(800)
+   await d.step('g7e6',6)
+   await a.wait('[data-step="6"]')
+   await c.wait('[data-step="6"]')
+   await p.waitForTimeout(800)
+   for(const pg of [p,q,o]){
+     assert.deepEqual(await pg.evaluate(()=>window.wordsSeen),['吃','吃'])
+     assert.deepEqual(await pg.evaluate(()=>window.soundsSeen),['take','take'])
+     await pg.evaluate(()=>{window.soundsSeen=[]})
+   }
+   console.log('PASS red and black captures each trigger one 吃 at both seats and spectator after reconnect')
    await a.action('draw');await a.action('confirm')
    await d.wait('.offer')
    await Promise.all([p,q,o].map(pg=>pg.waitForFunction(()=>window.eventsSeen.length>=1)))
@@ -91,6 +109,7 @@ async function sign(p,name){
    for(const pg of [p,q,o]){
      assert.deepEqual(await pg.evaluate(()=>window.eventsSeen.map(e=>e[0])),['offer','offer','draw'])
      assert.deepEqual(await pg.evaluate(()=>window.soundsSeen),['offer','offer','draw'])
+     assert.deepEqual(await pg.evaluate(()=>window.wordsSeen),['吃','吃'])
    }
    console.log('PASS offer, decline, second offer and agreed draw visuals and sounds once at each seat and spectator')
    assert.equal(await p.locator('.outcome').textContent(),await q.locator('.outcome').textContent())

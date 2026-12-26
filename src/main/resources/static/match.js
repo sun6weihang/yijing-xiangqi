@@ -2,7 +2,7 @@ import {icon,btn,ib,esc,modes,fmtMs,reasons,outcome,sideName,ruleName} from './c
 import {state as s,chess,at,watching,active} from './state.js'
 import {matePattern} from './tactics.js'
 import {animatedResult} from './effects.js'
-import {motionAllowed} from './board.js'
+import {motionAllowed} from './position.js'
 const seats=(v,g)=>[1,-1].map(side=>{
   const player=side===1?g.red:g.black
   const offline=side===1?v.clock.redOffline:v.clock.blackOffline

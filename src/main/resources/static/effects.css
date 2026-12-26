@@ -112,6 +112,28 @@
 .fx-dust i:nth-child(odd){--lift:10cqw}
 .fx-dust i:nth-child(3n){width:.37cqw;height:1.1cqw}
 @keyframes fx-glint{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:translate(3cqw,var(--lift,-10cqw)) rotate(195deg) scale(.3)}}
+/* Ordinary check is brief. The board remains playable throughout. */
+.fx-scene.fx-check{--wait:85ms;--width:47%;animation-name:fx-alert}
+@keyframes fx-alert{0%,100%{opacity:0}10%,75%{opacity:1}}
+.fx-check .fx-shade{fill:#341805;fill-opacity:.09}
+.fx-check .fx-aim{animation-delay:.11s;animation-duration:.21s}
+.fx-check .fx-aim.king{animation-delay:.39s}
+.fx-check .fx-line{--start:150ms}
+.fx-check .fx-line.blast{--start:355ms}
+.fx-check .fx-line path:not(.fx-gate){animation-duration:.28s}
+.fx-check .fx-volley circle{animation-delay:.265s;animation-duration:.38s}
+.fx-check .fx-volley circle+circle{animation-delay:.345s}
+.fx-warning circle{fill:none;stroke:#a62112;stroke-width:6;animation:fx-call-wave .63s .36s cubic-bezier(.19,.65,.4,.93) both}
+.fx-warning circle+circle{stroke:#fff1ac;stroke-width:4;animation-delay:.485s}
+@keyframes fx-call-wave{from{opacity:0;transform:scale(.9)}15%{opacity:1}to{opacity:0;transform:scale(1.92)}}
+.fx-check .fx-legend{aspect-ratio:2.62;filter:drop-shadow(0 .65cqw .7cqw #3c171b66)}
+.fx-check .fx-ink{animation-duration:.23s}
+.fx-check.red .fx-ink{background:linear-gradient(107deg,#b74525,#731c13 55%,#9f3020)}
+.fx-check.black .fx-ink{background:linear-gradient(107deg,#22524a,#0d2523 60%,#0e3b33)}
+.fx-check .fx-name{font-size:9cqw;gap:1.5cqw}
+.fx-check .fx-name i{animation-duration:.23s;animation-delay:calc(.145s + var(--n)*.072s)}
+.fx-check .fx-name b{color:#fff0ba;background:none;border-color:currentColor;box-shadow:none;font-size:3.2cqw;padding:.36cqw;animation-duration:.22s;animation-delay:.345s}
+.fx-check .fx-dust i{animation-duration:.58s;animation-delay:calc(.11s + var(--n)*.022s)}
 .fx-review{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:10px;background:#f5edda}
 .fx-review strong{color:#932f1d;letter-spacing:.06em}
 .fx-review p{font-size:13px;line-height:1.55;color:#64563c;margin-top:2px}

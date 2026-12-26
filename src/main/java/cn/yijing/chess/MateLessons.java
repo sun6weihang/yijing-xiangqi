@@ -6,6 +6,31 @@ import java.util.List;
 public final class MateLessons {
     private MateLessons() {}
     public record Example(String initialFen, String fen, List<Game.Ply> steps, Game.Result result) {}
+    public record Check(String name, String tip, Example game) {}
+
+    private static Check check(String name, String tip, String layout, String move) {
+        Game game = new Game(layout + " w");
+        Game.Ply ply = game.play(move, 0);
+        if (!ply.check() || game.result() != null) {
+            throw new IllegalStateException("Example must allow an escape from check: " + move);
+        }
+        return new Check(name, tip, new Example(game.initial(), game.board().fen(), game.history(), null));
+    }
+
+    public static final List<Check> CHECKS = List.of(
+        check("车将军", "红车平到中路，沿直线将军。黑将可以平移避开。",
+            "4k4/9/3R5/9/9/9/9/9/9/5K3", "d7e7"),
+        check("炮将军", "红炮借黑卒作炮架，隔着一子将军。",
+            "4k4/9/9/4p4/9/9/2C6/9/9/3K5", "c3e3"),
+        check("马将军", "红马跃入卧槽位，马腿畅通，黑将要离开原位。",
+            "4k4/9/9/1N7/9/9/9/9/9/3K5", "b6c8"),
+        check("闪将", "红马让开中路，真正将军的是它身后的红车。",
+            "4k4/9/9/9/4N4/9/9/4R4/9/3K5", "e5c4"),
+        check("吃子将军", "红车吃掉中卒，同时沿中路将军。",
+            "4k4/9/9/9/2R1p4/9/9/9/9/5K3", "c5e5"),
+        check("双将", "红马跳开后，车和马同时将军。黑将仍有退路。",
+            "4k4/9/4N4/4R4/9/9/9/9/9/3K5", "e7c8")
+    );
 
     private static Example lesson(String layout, String move) {
         Game game = new Game(layout + " w");

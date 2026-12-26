@@ -11,7 +11,7 @@ const file=join(out,'effects.mp4')
 const ffmpeg=process.env.FFMPEG_PATH||'ffmpeg'
 // The video frames use a paused browser clock. Mix the exact offsets from the
 // game's cue sheet on the same timeline so recording speed cannot change sync.
-function mixSound(timeline,cues,frames){
+function mixSound(timeline,{cues,calls,levels},frames){
   const sampleRate=44100,n=Math.round(frames*sampleRate/fps)
   const pcm=(name,channels)=>{
     const r=spawnSync(ffmpeg,['-v','error','-i',join(__dirname,'../src/main/resources/static/audio',name),
@@ -20,16 +20,19 @@ function mixSound(timeline,cues,frames){
     assert.equal(r.status,0,r.stderr?.toString())
     return new Float32Array(r.stdout.buffer,r.stdout.byteOffset,r.stdout.length/4)
   }
-  const bg=pcm('pines.mp3',2),fx=pcm('cues.wav',1)
+  const bg=pcm('pines.mp3',2),fx=pcm('cues.wav',1),voice=pcm('voice.wav',1)
   const duck=new Float32Array(n).fill(1),mo=new Float32Array(n)
-  for(const {at,notes,quiet} of timeline){
+  for(const {at,notes,words,quiet} of timeline){
     const start=Math.round(at*sampleRate)
     if(quiet)duck.fill(.38,start,Math.round((at+quiet)*sampleRate))
-    for(const [key,delay,level] of notes){
-      const [offset,len]=cues[key]
-      const from=Math.round(offset*sampleRate),to=start+Math.round(delay*sampleRate)
-      const size=Math.min(n-to,Math.round(len*sampleRate))
-      for(let j=0;j<size;j++)mo[to+j]+=fx[from+j]*level*.78*.83
+    for(const [events,bank,clips,gain] of [[notes,fx,cues,levels.sound],[words,voice,calls,levels.voice]]){
+      for(const [key,delay,level] of events){
+        const [offset,len]=clips[key]
+        const from=Math.round(offset*sampleRate),to=start+Math.round(delay*sampleRate)
+        const size=Math.min(n-to,Math.round(len*sampleRate))
+        assert.ok(from+size<=bank.length)
+        for(let j=0;j<size;j++)mo[to+j]+=bank[from+j]*level*gain
+      }
     }
   }
   let dim=1,peak=0
@@ -38,12 +41,13 @@ function mixSound(timeline,cues,frames){
     dim+=(duck[i]-dim)/(sampleRate*(duck[i]<dim ? .039 : .26))
     const fade=Math.min(1,i/(sampleRate*.14),(n-i)/(sampleRate*.54))
     for(let k=0;k<2;k++){
-      const value=(mo[i]+bg[2*i+k]*.38*.63*dim)*fade
+      const value=(mo[i]+bg[2*i+k]*levels.music*dim)*fade
       mix[2*i+k]=value
       peak=Math.max(peak,Math.abs(value))
     }
   }
   assert.ok(peak>.25&&peak<.98,'bad demo peak '+peak)
+  console.log('Mixed speech + cues + music, peak',peak.toFixed(3))
   const raw=join(out,'mix.f32')
   writeFileSync(raw,Buffer.from(mix.buffer))
   const r=spawnSync(ffmpeg,['-v','error','-y','-i',join(out,'visuals.mp4'),'-f','f32le','-ar',String(sampleRate),'-ac','2','-i',raw,
@@ -68,22 +72,29 @@ async function setup(p) {
     const {Chessboard}=await import('./board.js')
     const {offerScene,endScene,clearScene}=await import('./effects.js')
     const {matePattern}=await import('./tactics.js')
-    const {sequence,accents}=await import('./sound.js')
+    const {sequence,accents,speech,master,mixer}=await import('./sound.js')
+    const levels=Object.fromEntries(Object.entries(master).map(([k,v])=>[k,v*mixer[k+'Volume']/100]))
     const {cues}=await import('./audio/cues.js')
+    const {calls}=await import('./audio/voice.js')
     const lessons=await api('mates')
+    const checks=await api('checks')
     const start=async(fen='')=>api('games',{mode:'LOCAL',rules:'CASUAL',fen})
     const move=(g,code)=>api('games/'+g.game.id,{type:'MOVE',move:code,seq:g.nextSeq})
     const first=await move(await start(),'c3c4')
     const local=await move(first,'c6c5')
     const taken=await move(local,'c4c5')
     const drawn=await api('games/'+taken.game.id,{type:'DRAW'})
-    const generic=await move(await start('4k4/3R5/4P4/9/9/3C5/9/9/9/5K3 w'),'e7e8')
+    const generic=await move(await start('4k4/3R5/4P4/9/9/3C5/9/9/9/5K3 w'),'d4e4')
+    const captureMate=await move(await start('4k4/9/4N4/9/9/C1p1p4/9/9/9/3K5 w'),'a4e4')
+    if(matePattern(generic.game).key!=='mate'||matePattern(captureMate.game).key!=='horse-cannon')throw Error('Wrong example')
+    lessons[0]=captureMate.game
     const shots=[
       {type:'tap0',title:'落子',tip:'《松间对弈》起，红方走兵七进一。',game:first.game,ms:880},
       {type:'tap1',title:'落子',tip:'黑方应以卒３进１，木棋轻叩棋盘。',game:local.game,ms:780},
       {type:'take',title:'吃子',tip:'兵七进一，吃掉过河前的黑卒。',game:taken.game,ms:1200},
       {type:'offer',title:'求和',tip:'收到求和请求后，可以同意，也可以继续下棋。',game:taken.game,ms:1600},
       {type:'draw',title:'和棋',tip:'双方同意和棋，赛后报告记录和棋原因。',game:drawn.game,ms:2350},
+      ...checks.map(({name,tip,game})=>({type:'check',title:name,tip,game,ms:1770})),
       {type:'mate',title:'绝杀',tip:'对方正被将军，已无合法应着。',game:generic.game,ms:2870},
       ...lessons.map(game=>{const m=matePattern(game);return {type:m.key,title:m.title,tip:m.tip,game,ms:2870}})
     ]
@@ -96,31 +107,39 @@ async function setup(p) {
       const shot=shots[i],g=shot.game
       const isMove=!['draw','offer'].includes(shot.type)
       const previous=isMove?(g.steps.at(-2)?.fen||g.initialFen):g.fen
-      document.querySelector('.strip strong').textContent=i<6?'对局特效':'经典杀法'
+      document.querySelector('.strip strong').textContent=shot.type==='check'?'将军演示':
+        accents[shot.type]&&shot.type!=='mate'?'经典杀法':'对局特效'
       document.querySelector('.strip small').textContent=String(i+1).padStart(2,'0')+' / '+shots.length
       document.querySelector('.note b').textContent=shot.title
       document.querySelector('.note p').textContent=shot.tip
       const opts={flipped:false,gameId:String(i),readonly:true}
       board.draw({...opts,fen:previous,animate:false})
       window.launch=()=>{
-        if(isMove)board.draw({...opts,fen:g.fen,check:!!g.result,terminal:!!g.result,last:g.steps.at(-1).move,ply:1,side:-1})
+        const step=g.steps.at(-1)
+        if(isMove)board.draw({...opts,fen:g.fen,check:step.check,terminal:!!g.result,last:step.move,ply:1,side:-step.side})
         if(shot.type==='offer')offerScene({seat:-1,drawOffer:1})
         else if(g.result)endScene(g,false)
         const all=document.querySelector('.board-frame').getAnimations({subtree:true})
         all.forEach(a=>a.pause())
         window.seek=ms=>{
           all.forEach(a=>a.currentTime=ms)
-          if(shot.type==='take'&&ms>790)document.querySelector('.take-fx')?.remove()
+          if(ms>790)document.querySelector('.take-fx')?.remove()
         }
       }
     }
     let nextTap=2
-    return {cues,shots:shots.map(({title,ms,type})=>{
+    return {cues,calls,levels,shots:shots.map(({title,ms,type,game})=>{
       const mate=!!accents[type]
       const notes=type.startsWith('tap')?[[type,.133,.84]]:sequence(type)
-      if(mate)notes.push(['tap'+nextTap++%3,.133,.84])
-      const quiet=mate?2.15:({take:.59,offer:.8,draw:1.45}[type]||0)
-      return {title,ms,notes,quiet}
+      const words=speech(type)
+      if(mate||type==='check'){
+        if(game.steps.at(-1).captured){
+          notes.unshift(...sequence('take'))
+          words.unshift(...speech('take'))
+        }else notes.push(['tap'+nextTap++%3,.133,.84])
+      }
+      const quiet=words.length?Math.max(...words.map(([k,d])=>d+calls[k][1]-.08)):({offer:.8,draw:1.45}[type]||0)
+      return {title,ms,notes,words,quiet}
     })}
   })
 }
@@ -129,7 +148,7 @@ async function setup(p) {
   let ff
   try{
     const p=await page(b,960,1200,{reducedMotion:'no-preference'})
-    const {shots,cues}=await setup(p)
+    const {shots,...audio}=await setup(p)
     const timeline=[]
     const time=new Date('2026-01-01T00:00:00Z')
     await p.clock.install({time})
@@ -157,7 +176,8 @@ async function setup(p) {
     const [status]=await result
     assert.equal(status,0)
     assert.deepEqual(errors,[])
-    mixSound(timeline,cues,frames)
+    mixSound(timeline,audio,frames)
+    writeFileSync(join(out,'effects-timeline.json'),JSON.stringify(timeline,null,2))
     console.log('PASS',frames,'frames',frames/fps,'seconds',file)
   }finally{
     if(ff&&ff.exitCode===null)ff.kill()

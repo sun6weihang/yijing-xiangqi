@@ -1,4 +1,4 @@
-import {START} from './board.js'
+import {START} from './position.js'
 export const puzzles=[
  {name:'双车错',kind:'一步绝杀',fen:'4k4/3R2R2/9/9/9/9/9/9/9/5K3 w - - 0 1',tip:'两车在肋线互相保护，注意借帅封住将门。'},
  {name:'重炮',kind:'一步绝杀',fen:'4k4/3R5/9/9/3C5/9/9/4C4/9/5K3 w - - 0 1',tip:'把两门炮调到中路，让前炮充当炮架。'},

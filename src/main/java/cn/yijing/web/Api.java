@@ -60,6 +60,7 @@ public class Api {
         return desk.view(p);
     }
     @GetMapping("/mates") public List<MateLessons.Example> mates() { return MateLessons.ALL; }
+    @GetMapping("/checks") public List<MateLessons.Check> checks() { return MateLessons.CHECKS; }
     @PostMapping("/line") public List<Game.Ply> line(@RequestBody Line line) {
         if (line.moves()==null || line.moves().length()>600) throw Problem.bad("BAD_LINE","开局着法过长");
         Game game=new Game(Board.START);

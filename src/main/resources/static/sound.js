@@ -1,4 +1,5 @@
 import {cues} from './audio/cues.js'
+import {calls} from './audio/voice.js'
 
 // All assets are bundled. Stream the 2-minute loop instead of decoding 45 MB of
 // stereo PCM on a phone. Decode the short effects once for sample-accurate timing.
@@ -7,29 +8,35 @@ const readVolume=(key,initial)=>{
   return value!==null && /^\d{1,3}$/.test(value)?Math.min(100,Number(value)):initial
 }
 const sound=localStorage.getItem('sound')!=='off'
+const defaults={music:38,sound:78,voice:88}
+const channels=Object.keys(defaults)
 export const mixer={
   sound, music:(localStorage.getItem('music')??(sound?'on':'off'))==='on',
+  voice:(localStorage.getItem('voice')??(sound?'on':'off'))==='on',
   muted:localStorage.getItem('muted')==='on',
-  musicVolume:readVolume('musicVolume',38), soundVolume:readVolume('soundVolume',78)
+  ...Object.fromEntries(channels.map(c=>[c+'Volume',readVolume(c+'Volume',defaults[c])]))
 }
 const level=key=>mixer[key]&&!mixer.muted?mixer[key+'Volume']/100:0
-export const audible=()=>!!(level('music')||level('sound'))
-let ctx,track,bed,duck,fx,bank,decoding,activated=false,lastTap=-1
+export const audible=()=>channels.some(level)
+let ctx,track,bed,duck,activated=false,lastTap=-1
 const playing=new Set()
 const pending=new Set()
-const masterMusic=.63
-const masterEffects=.83
+export const master={music:.63,sound:.83,voice:.96}
+const banks={
+  sound:{url:'./audio/cues.wav',clips:cues},
+  voice:{url:'./audio/voice.wav',clips:calls}
+}
 
 function ramp(node,value,seconds=.014){
   node.gain.setTargetAtTime(value,ctx.currentTime,seconds)
 }
-function loadBank(){
-  if(!decoding)decoding=fetch(new URL('./audio/cues.wav',import.meta.url))
+function loadBank(bank){
+  if(!bank.decoding)bank.decoding=fetch(new URL(bank.url,import.meta.url))
     .then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()})
     .then(bytes=>ctx.decodeAudioData(bytes))
-    .then(buffer=>bank=buffer)
-    .catch(()=>{decoding=null})
-  return decoding
+    .then(buffer=>bank.buffer=buffer)
+    .catch(()=>{bank.decoding=null})
+  return bank.decoding
 }
 function startTrack(){
   if(!track){
@@ -42,12 +49,16 @@ function startTrack(){
 function sync(){
   if(!ctx)return
   const visible=!document.hidden
-  ramp(bed,visible?level('music')*masterMusic:0,.06)
-  ramp(fx,visible?level('sound')*masterEffects:0)
+  ramp(bed,visible?level('music')*master.music:0,.06)
   if(visible&&level('music'))startTrack()
   else track?.pause()
-  if(visible&&level('sound'))loadBank()
-  else stopSounds()
+  for(const [name,bank] of Object.entries(banks)){
+    const value=visible?level(name)*master[name]:0
+    ramp(bank.output,value)
+    if(value)loadBank(bank)
+    else stopSounds(null,name)
+  }
+  if(!visible||(!level('sound')&&!level('voice')))stopSounds()
 }
 function unlock(){
   if(!audible()||document.hidden)return
@@ -58,15 +69,18 @@ function unlock(){
       ctx=new Context({latencyHint:'interactive'})
       bed=ctx.createGain()
       duck=ctx.createGain()
-      fx=ctx.createGain()
       bed.gain.value=0
       bed.connect(duck).connect(ctx.destination)
-      fx.connect(ctx.destination)
+      for(const bank of Object.values(banks)){
+        bank.output=ctx.createGain()
+        bank.output.gain.value=0
+        bank.output.connect(ctx.destination)
+      }
     }
     if(ctx.state!=='running')ctx.resume().catch(()=>{})
     if(!activated){activated=true;sync()}
     else if(level('music')&&track?.paused)startTrack()
-    if(level('sound')&&!decoding)loadBank()
+    for(const [name,bank] of Object.entries(banks))if(level(name)&&!bank.decoding)loadBank(bank)
   }catch{} // Unsupported audio must never prevent a move.
 }
 export function initSound(){
@@ -85,10 +99,9 @@ export function initSound(){
   window.addEventListener('pageshow',()=>{if(activated)sync()})
 }
 export function setAudio(key,value){
-  // Older versions had a single sound switch. Preserve its music default
-  // before the first change to the now independent effects channel.
-  if((key==='sound'||key==='soundVolume')&&localStorage.getItem('music')===null){
-    localStorage.setItem('music',mixer.music?'on':'off')
+  // Freeze the inherited defaults before changing an older sound preference.
+  if(key==='sound'||key==='soundVolume'){
+    for(const c of ['music','voice'])if(localStorage.getItem(c)===null)localStorage.setItem(c,mixer[c]?'on':'off')
   }
   mixer[key]=value
   localStorage.setItem(key,typeof value==='boolean'?(value?'on':'off'):String(value))
@@ -97,7 +110,7 @@ export function setAudio(key,value){
     const channel=key.replace('Volume','')
     if(!mixer[channel]){mixer[channel]=true;localStorage.setItem(channel,'on')}
     if(!mixer[channel+'Volume']){
-      mixer[channel+'Volume']=channel==='music'?38:78
+      mixer[channel+'Volume']=defaults[channel]
       localStorage.setItem(channel+'Volume',String(mixer[channel+'Volume']))
     }
     if(mixer.muted){mixer.muted=false;localStorage.setItem('muted','off')}
@@ -107,19 +120,21 @@ export function setAudio(key,value){
 }
 export function muteAll(){
   if(audible())setAudio('muted',true)
-  else if((mixer.music&&mixer.musicVolume)||(mixer.sound&&mixer.soundVolume))setAudio('muted',false)
-  else {setAudio('music',true);setAudio('sound',true)}
+  else if(channels.some(c=>mixer[c]&&mixer[c+'Volume']))setAudio('muted',false)
+  else for(const c of channels)setAudio(c,true)
 }
 
-export function stopSounds(group){
+export function stopSounds(group,channel){
   if(!ctx)return
-  for(const token of pending)if(!group||token.group===group)token.cancelled=true
+  const matches=item=>(!group||item.group===group)&&(!channel||item.channel===channel)
+  for(const token of pending)if(matches(token))token.cancelled=true
   for(const active of playing){
-    if(group&&group!==active.group)continue
+    if(!matches(active)||active.stopping)continue
+    active.stopping=true
     ramp(active.gain,0,.005)
     active.source.stop(ctx.currentTime+.028)
   }
-  if(!group||group==='scene'){
+  if(!channel&&(!group||group==='scene')){
     duck.gain.cancelScheduledValues(ctx.currentTime)
     ramp(duck,1,.13)
   }
@@ -150,46 +165,76 @@ export function sequence(key){
   return [[key,0,.83]]
 }
 
-function schedule(group,notes,quiet=0){
-  if(!activated||!level('sound')||document.hidden||!ctx)return
+// A finishing capture has two distinct beats. "吃" finishes before "绝杀…"
+// starts, even with motion disabled. The offline video uses these timings too.
+export function speech(key){
+  if(!calls[key])return []
+  return [[key,key==='take' ? .205 : .93,.94]]
+}
+function announce(group,key){
+  const notes=speech(key)
+  if(!notes.length)return
+  schedule(group,notes,notes[0][1]+calls[key][1]-.08,'voice')
+}
+function schedule(group,notes,quiet=0,channel='sound'){
+  if(!activated||!level(channel)||document.hidden||!ctx)return
+  const bank=banks[channel]
   const start=ctx.currentTime
-  const token={group,cancelled:false}
+  const token={group,channel,cancelled:false}
   pending.add(token)
   const play=()=>{
     pending.delete(token)
-    if(!bank||token.cancelled||!level('sound')||document.hidden||ctx.currentTime-start>.35)return
+    if(!bank.buffer||token.cancelled||!level(channel)||document.hidden||ctx.currentTime-start>.35)return
     const at=Math.max(start,ctx.currentTime)
+    let shift=0
+    if(channel==='voice'&&group!=='preview'){
+      // A fast recapture may arrive before the first word even starts. Space
+      // the calls on the audio clock without delaying the game or its clock.
+      stopSounds('preview','voice')
+      for(const active of playing){
+        if(active.channel==='voice'&&active.group==='move'&&!active.stopping){
+          shift=Math.max(shift,active.end+.025-start-notes[0][1])
+        }
+      }
+      // When rapidly scrubbing a record, drop stale calls instead of queuing
+      // a long procession of announcements after the board has stopped.
+      if(shift>1.4){stopSounds('move','voice');shift=0}
+    }
     if(quiet){
       duck.gain.cancelScheduledValues(at)
       duck.gain.setTargetAtTime(.38,at,.039)
-      duck.gain.setTargetAtTime(1,at+quiet,.26)
+      duck.gain.setTargetAtTime(1,at+quiet+shift,.26)
     }
     for(const [key,delay,volume] of notes){
-      const [offset,duration]=cues[key]
+      const [offset,duration]=bank.clips[key]
       const source=ctx.createBufferSource(),gain=ctx.createGain()
-      source.buffer=bank
+      source.buffer=bank.buffer
       gain.gain.value=volume
-      source.connect(gain).connect(fx)
-      const item={source,gain,group}
+      source.connect(gain).connect(bank.output)
+      const when=Math.max(start+delay+shift,at)
+      const item={source,gain,group,channel,end:when+duration}
       playing.add(item)
       source.onended=()=>{playing.delete(item);source.disconnect();gain.disconnect()}
-      source.start(at+delay,offset,duration)
+      source.start(when,offset,duration)
     }
   }
-  if(bank)play()
-  else loadBank().then(play)
+  if(bank.buffer)play()
+  else loadBank(bank).then(play)
 }
 export function moveSound(taken,animated=true,check=false){
   if(!taken)lastTap=(lastTap+1)%3
   const notes=taken?sequence('take'):[['tap'+lastTap,animated ? .133 : 0,.84]]
   if(check)notes.push(...sequence('check'))
   schedule('move',notes,taken ? .59 : 0)
+  if(taken)announce('move','take')
 }
 export function sceneSound(key){
   stopSounds('scene')
   schedule('scene',sequence(key),accents[key]?2.15:key==='offer' ? .8 : 1.45)
+  announce('scene',key)
 }
 export function audition(key){
   stopSounds('preview')
   schedule('preview',sequence(key==='tap'?'tap0':key),key==='mate'?2.15:key==='take' ? .59 : 0)
+  announce('preview',key)
 }

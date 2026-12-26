@@ -1,4 +1,5 @@
-import {Chessboard,START,color,unpack,motionAllowed} from './board.js'
+import {Chessboard} from './board.js'
+import {START,color,unpack,motionAllowed} from './position.js'
 import {initSound,muteAll,audible,setAudio,sceneSound,stopSounds,audition} from './sound.js'
 import {clearScene,offerScene,endScene} from './effects.js'
 import {$,$$,esc,icon,btn,ib,modal,close,toast,token,remember,forget,api,notationText,download,sideName,group} from './common.js'
@@ -83,7 +84,13 @@ function showResult(animate=false,replay=false){
   if(!g?.result || (s.history&&!replay) || s.page!=='hall')return
   shownResult=g.id
   stopScene()
-  if(s.cursor!=null||$('#dialog').open)return
+  if(s.cursor!=null)return
+  if($('#dialog').open){
+    // A remote mate can arrive while the player is reading a settings dialog.
+    // Announce it once without closing or replacing the current dialog.
+    if(animate&&!document.hidden)endScene(g,s.flipped,$('#effects'),false)
+    return
+  }
   const delay=animate&&!document.hidden?endScene(g,s.flipped,$('#effects'),s.motion):0
   if(!delay&&!g.report.pending)return openReport(true)
   waitingForReview=!delay
@@ -350,10 +357,11 @@ document.addEventListener('change',e=>{
   if(e.target.id==='time')s.opts.seconds=Number(e.target.value)
   if(e.target.dataset.pref){
     const name=e.target.dataset.pref
-    if(name==='music'||name==='sound'){
+    if(name==='music'||name==='sound'||name==='voice'){
       setAudio(name,e.target.checked)
       refreshMixer();header()
       if(name==='sound'&&e.target.checked)audition('tap')
+      if(name==='voice'&&e.target.checked)audition('take')
       return
     }
     localStorage.setItem(name,e.target.checked?'on':'off')

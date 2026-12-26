@@ -192,3 +192,9 @@ dialog[open]{animation:reveal .17s ease-out}
 .preferences .switch input{flex:none}
 .preferences .switch b{font-size:15px}
 @media(max-width:390px){.preferences .modal-body{gap:12px;padding:15px 18px}.auditions{padding-bottom:14px}.preferences .switch small{font-size:12px}}
+@media(max-height:780px){
+  .preferences .modal-head{min-height:54px;padding:9px 18px}
+  .preferences .modal-body{gap:11px;padding-block:14px}
+  .preferences .volume-row{margin-top:0}
+  .preferences .auditions{margin-top:0;padding-bottom:12px}
+}

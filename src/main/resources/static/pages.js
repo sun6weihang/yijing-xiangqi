@@ -1,4 +1,5 @@
-import {START,Chessboard,motionAllowed} from './board.js'
+import {Chessboard} from './board.js'
+import {START,motionAllowed} from './position.js'
 import {matePattern} from './tactics.js'
 import {endScene} from './effects.js'
 import {mixer,stopSounds} from './sound.js'
@@ -10,27 +11,31 @@ const toggle=(key,title,checked,sub)=>'<label class="switch"><span><b>'+title+'<
 function channel(key,title,sub){
   const name=key+'Volume'
   return '<section class="audio-channel">'+toggle(key,title,mixer[key],sub)+
-    '<div class="volume-row">'+icon(key==='music'?'music':'sound',17)+
+    '<div class="volume-row">'+icon(key,17)+
     '<input type="range" min="0" max="100" step="1" id="'+name+'" data-volume="'+name+'" aria-label="'+title+'音量" value="'+mixer[name]+'">'+
     '<output for="'+name+'"></output></div></section>'
 }
 export function refreshMixer(){
   $('#muted-hint').hidden=!mixer.muted
-  for(const key of ['music','sound']){
+  for(const key of ['music','sound','voice']){
     const name=key+'Volume',percent=mixer[name]+'%'
     $('[data-pref="'+key+'"]').checked=mixer[key]
     $('#'+name).value=mixer[name]
     $('#'+name).setAttribute('aria-valuetext',percent)
     $('output[for="'+name+'"]').textContent=percent
   }
-  for(const button of $$('.auditions button'))button.disabled=mixer.muted||!mixer.sound||!mixer.soundVolume
+  for(const button of $$('.auditions button')){
+    const hearVoice=button.dataset.do!=='try-tap'&&mixer.voice&&mixer.voiceVolume
+    button.disabled=mixer.muted||!(hearVoice||mixer.sound&&mixer.soundVolume)
+  }
 }
 export function settings(){
   modal('偏好设置','<div id="muted-hint">已静音'+btn('unmute','恢复声音','sound','link')+'</div>'+
     channel('music','背景音乐','《松间对弈》 · 拨弦与箫声')+
     channel('sound','对局音效','落子、吃子、将军、求和与终局')+
+    channel('voice','语音报棋','吃子、绝杀与经典杀法名称')+
     '<div class="auditions">'+btn('try-tap','落子','play')+btn('try-take','吃子','play')+btn('try-mate','绝杀','play')+'</div>'+
-    toggle('motion','走棋动画',s.motion,'走子、吃子、求和与终局特效')+toggle('hints','合法落点',s.showHints,'选子后显示可走及可吃的位置')+btn('how','对弈说明','help','link'),'preferences')
+    toggle('motion','走棋动画',s.motion,'走子、吃子、将军、求和与终局特效')+toggle('hints','合法落点',s.showHints,'选子后显示可走及可吃的位置')+btn('how','对弈说明','help','link'),'preferences')
   refreshMixer()
 }
 export function openLogin(mode='login',note=''){
@@ -64,24 +69,26 @@ function title(h,sub,actions=''){
   return '<div class="section-head"><div><h1>'+h+'</h1><p>'+sub+'</p></div><div class="actions">'+actions+'</div></div>'
 }
 function empty(msg){return '<div class="empty">'+icon('book',36)+'<p>'+msg+'</p>'+btn('hall','前往对弈大厅','arrow','primary')+'</div>'}
-let lessons
-function demonstrate(index){
+let lessons,checks
+function demonstrate(index,kind='mates'){
   stopSounds('scene')
-  const item=lessons[index],g=item.game
+  stopSounds('move')
+  const list=kind==='mates'?lessons:checks
+  const item=list[index],g=item.game
   const motion=s.motion&&motionAllowed()
   const step=g.steps[0]
   modal(item.name,'<div class="board-frame" inert><div class="board"></div><div id="demo-effects" class="fx-stage" aria-hidden="true"></div></div>'+
     '<p><b>'+esc(step.notation)+'</b>　'+esc(item.tip)+'</p><div class="actions duo">'+
-    (motion?btn('mates-'+index,'重播','redo'):'')+
-    btn('mates-'+((index+1)%lessons.length),'下一种','next','primary')+'</div>','lesson-modal')
+    (motion?btn(kind+'-'+index,'重播','redo'):'')+
+    btn(kind+'-'+((index+1)%list.length),'下一种','next','primary')+'</div>','lesson-modal')
   const stage=$('#demo-effects')
   const board=new Chessboard(stage.previousElementSibling,()=>{})
   const options={readonly:true,flipped:false,animate:motion}
   board.draw({...options,fen:g.initialFen,side:1})
   const finish=()=>{
     if(!stage.isConnected||!$('#dialog').open)return
-    board.draw({...options,fen:g.fen,side:-1,ply:1,check:true,last:step.move,terminal:true})
-    endScene(g,false,stage,motion)
+    board.draw({...options,fen:g.fen,side:-step.side,ply:1,check:step.check,last:step.move,terminal:!!g.result})
+    if(g.result)endScene(g,false,stage,motion)
   }
   if(motion)setTimeout(finish,540)
   else finish()
@@ -90,7 +97,7 @@ function study(which){
   const chosen=which==='openings'?openings:which==='mates'?lessons:puzzles
   const tab=(id,name,ico)=>btn(id,name,ico,which===id?'primary':'secondary')
   const label=which==='openings'?'查看棋谱':which==='mates'?'观看演示':'开始挑战'
-  return title('棋局研习','从经典开局走到残局，逐步拆解攻守。')+
+  return title('棋局研习','从经典开局走到残局，逐步拆解攻守。',btn('checks-0','将军演示','play'))+
     '<div class="subnav">'+tab('puzzles','残局挑战','puzzle')+tab('openings','开局研习','book')+tab('mates','杀法演示','play')+'</div>'+
     '<div class="shelf">'+chosen.map((item,i)=>'<button class="lesson paper" data-do="'+which+'-'+i+'"><div class="lesson-img"><span>'+String(i+1).padStart(2,'0')+'</span></div><div class="lesson-main"><small>'+esc(item.kind)+'</small><h2>'+esc(item.name)+'</h2><p>'+esc(item.tip)+'</p><b>'+label+icon('arrow',16)+'</b></div></button>').join('')+'</div>'
 }
@@ -116,6 +123,12 @@ export async function library(page){
 }
 export async function libraryAction(key,cb){
   if(key.startsWith('mates-'))return demonstrate(Number(key.slice(6)))
+  if(key.startsWith('checks-')){
+    const order=++ticket
+    if(!checks)checks=await api('checks')
+    if(order===ticket&&s.page==='study')demonstrate(Number(key.slice(7)),'checks')
+    return
+  }
   if(['login','register','logout'].includes(key)&&(active()||s.room))return toast('请先结束当前对局或退出房间，再切换账号')
   if(key.startsWith('record-')){
     const g=await api('history/'+key.slice(7))

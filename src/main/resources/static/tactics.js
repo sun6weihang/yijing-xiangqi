@@ -1,14 +1,13 @@
-import {color,unpack} from './board.js'
+import {color,unpack} from './position.js'
 
 const file=i=>i%9, row=i=>Math.floor(i/9)
 const line=(a,b)=>a===b?0:file(a)===file(b)?9:row(a)===row(b)?1:0
 const path=(from,to,style='strike')=>({from,to,style})
 
-// Only annotate a checkmate already adjudicated by Java. Indices stay in FEN order,
-// independently of the viewing seat. The same analysis works for old saved records.
-export function matePattern(game) {
-  if(game.result?.reason!=='MATE')return null
-  const win=game.result.winner, cells=unpack(game.fen)
+// The Java referee decides whether a check exists. Find the actual attackers
+// on the resulting board, including a piece uncovered by the last move.
+function attackMap(fen,win) {
+  const cells=unpack(fen)
   const king=cells.indexOf(win===1?'k':'K')
   const depth=i=>win===1?row(i):9-row(i)
   const kind=i=>cells[i]?.toLowerCase()
@@ -36,8 +35,25 @@ export function matePattern(game) {
     ...cannons.filter(c=>line(c,king)&&between(c,king).length===1),
     ...ours('p').filter(p=>king===p-9*win||(row(p)===row(king)&&Math.abs(p-king)===1))
   ]
-  const result=(key,title,tip,paths)=>({key,title,tip,king,paths})
   const strike=a=>path(a,king,kind(a)==='n'?'leap':'strike')
+  return {cells,king,depth,kind,ours,gates,exits,between,horse,clear,rooks,horses,cannons,attacks,strike}
+}
+
+export function checkPattern(fen,defender) {
+  const {king,kind,attacks,between,strike}=attackMap(fen,-defender)
+  const paths=attacks.flatMap(sq=>{
+    if(kind(sq)!=='c')return [strike(sq)]
+    const [screen]=between(sq,king)
+    return [path(sq,screen,'charge'),path(screen,king,'blast')]
+  })
+  return {king,paths,attacks}
+}
+
+export function matePattern(game) {
+  if(game.result?.reason!=='MATE')return null
+  const win=game.result.winner
+  const {cells,king,depth,kind,ours,gates,exits,between,horse,clear,rooks,horses,cannons,attacks,strike}=attackMap(game.fen,win)
+  const result=(key,title,tip,paths)=>({key,title,tip,king,paths})
   const check=kindName=>attacks.find(i=>kind(i)===kindName)
   if(attacks.length>1)return result('double','双将','两子同时将军，对方无法同时化解。',attacks.map(strike))
   const c=check('c'), n=check('n'), r=check('r')

@@ -1,21 +1,22 @@
-弈境 · 音乐、吃子和终局特效实测
+弈境 · 将军动画和语音验证
 Java 17 / Playwright Edge / 临时数据库
 
-通过 111 项 Java 测试、40 个固定棋局、10 种经典杀法演示和 26 个绝杀局面。
-已检查背景音乐循环、音量记忆、落子叩击、吃子碎响、将军、求和、和棋、绝杀和重播。
-联机对弈双方及观战者均通过声音和画面同步检查。
+node qa/isolated.mjs check-animation.cjs audio.cjs effects.cjs online.cjs
 
-node qa/isolated.mjs audio.cjs effects.cjs online.cjs
-
+PASS visibility pause and resume, music stays enabled after effects-only change and reload
+PASS music, effects and speech PCM, loop, duck and restore, mute, voice-only and effects-only preview. Peak levels [ 0.09033878892660141, 0.47046178579330444, 0.15188637375831604 ]
+PASS valid moves only, impact timing, capture callout, single-step replay, local offer, draw and end replay
+PASS all 10 classic endings with matching audio sequences and simultaneous double check
+PASS capture followed by named mate without overlap, with motion or effects off
+PASS generic mate and replay say only 绝杀, no words for draw or stalemate
+PASS stalemate, check, capture-mate, animation independent of audio, silence after mute, no duplicate player
+PASS quick AI recapture keeps both 吃 calls in order without truncation or overlap
+PASS 6 non-terminal check lessons, cannon screen, discovered and double attacks, capture, replay, phone layout, reduced motion and unchanged history
+PASS black capture says 吃 once, mark follows the flipped king, next move is playable, no backward replay, fade cleanup and independent animation switch
+PASS red and black captures each trigger one 吃 at both seats and spectator after reconnect
 PASS offer, decline, second offer and agreed draw visuals and sounds once at each seat and spectator
+PASS 3 pages: register, room, spectator, reload, agreed draw, rankings, opening practice
 PASS 10 guided demonstrations, mobile alignment, rapid switch, reduced motion, no game history created
 PASS 26 Java-adjudicated mates, both colors, including generic fallback and a capture
 PASS all four draw reasons: agreement, material, move limit and repetition
-PASS visibility pause and resume, music stays enabled after effects-only change and reload
-PASS native music + sound effects, loop crossing, automatic duck and restore, mute, independent sliders and preview. Peak levels [ 0.09024155139923096, 0.3768520951271057 ]
-PASS valid moves only, impact timing, capture callout, single-step replay, local offer, draw and end replay
-PASS all 10 classic endings with matching audio sequences and simultaneous double check
-PASS stalemate, check, capture-mate, animation independent of audio, silence after mute, no duplicate player
-
-Tests run: 111, Failures: 0, Errors: 0, Skipped: 0
-PASS 40 / 40 legal move sets
+PASS capture, local agreement, rule draw, stalemate, mate, replay, cancellation, history, flip, phone and motion preference

@@ -1,5 +1,5 @@
 import {icon} from './icons.js'
-import {sideName} from './board.js'
+import {sideName} from './position.js'
 export {icon,sideName}
 export const $=selector=>document.querySelector(selector)
 export const $$=selector=>Array.from(document.querySelectorAll(selector))
