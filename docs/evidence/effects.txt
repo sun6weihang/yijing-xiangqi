@@ -1,0 +1,10 @@
+Java 17 · isolated game instances · Playwright Edge
+
+PASS 10 guided demonstrations, mobile alignment, rapid switch, reduced motion, no game history created
+PASS 26 Java-adjudicated mates, both colors, including generic fallback and a capture
+PASS all four draw reasons: agreement, material, move limit and repetition
+PASS capture, local agreement, rule draw, stalemate, mate, replay, cancellation, history, flip, phone and motion preference
+PASS offer, decline, second offer and agreed draw effects shown once at each seat and spectator
+PASS 3 pages: register, room, spectator, reload, agreed draw, rankings, opening practice
+[INFO] Tests run: 111, Failures: 0, Errors: 0, Skipped: 0
+PASS 40 / 40 legal move sets

@@ -1,5 +1,8 @@
 import {icon,btn,ib,esc,modes,fmtMs,reasons,outcome,sideName,ruleName} from './common.js'
 import {state as s,chess,at,watching,active} from './state.js'
+import {matePattern} from './tactics.js'
+import {animatedResult} from './effects.js'
+import {motionAllowed} from './board.js'
 const seats=(v,g)=>[1,-1].map(side=>{
   const player=side===1?g.red:g.black
   const offline=side===1?v.clock.redOffline:v.clock.blackOffline
@@ -92,6 +95,13 @@ export function updateClock(){
     el.textContent='断线 · '+Math.max(0,Math.ceil(diff/1000))+' 秒'
   })
 }
+function endingNote(g){
+  if(!animatedResult(g))return ''
+  const pattern=matePattern(g)
+  const text=pattern?.tip?'<div><strong>'+esc(pattern.title)+'</strong><p>'+esc(pattern.tip)+'</p></div>':''
+  const replay=s.motion&&motionAllowed()?btn('replay-ending','重看终局','play','link'):''
+  return text||replay?'<div class="fx-review'+(text?'':' replay-only')+'">'+text+replay+'</div>':''
+}
 export function reportBody(g,compact=false) {
   const report=g.report
   const stats=[report.red,report.black].map((p,i)=>'<div class="stat"><span>'+sideName(i?-1:1)+' · '+esc((i?g.black:g.red).name)+'</span><b>'+(p.count?p.average.toFixed(1):'—')+'</b><small>平均分　失误 '+p.mistakes+' 次</small></div>').join('')
@@ -106,7 +116,7 @@ export function reportBody(g,compact=false) {
     const p=g.steps[n-1],r=g.reviews[n-1].review
     return '<button class="worst" data-step="'+n+'"><small>第 '+n+' 手</small><b>'+p.notation+'</b><span>'+r.score+' 分</span>'+icon('next',16)+'</button>'
   }).join('')
-  return '<div class="outcome">'+outcome(g.result)+'<small>'+reasons[g.result.reason]+' · '+g.steps.length+' 手</small></div>'+
+  return '<div class="outcome">'+outcome(g.result)+'<small>'+reasons[g.result.reason]+' · '+g.steps.length+' 手</small></div>'+endingNote(g)+
     '<div class="stats">'+stats+'</div>'+graph+
     (report.pending?'<p class="muted">还有 '+report.pending+' 手正在评审，完成后更新。</p>':'')+
     (report.degraded?'<p class="muted">'+report.degraded+' 手评审降级，已从统计中排除。</p>':'')+

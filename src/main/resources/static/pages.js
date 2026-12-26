@@ -1,11 +1,13 @@
-import {START} from './board.js'
+import {START,Chessboard,motionAllowed} from './board.js'
+import {matePattern} from './tactics.js'
+import {endScene} from './effects.js'
 import {$,$$,esc,icon,btn,ib,modal,close,toast,remember,forget,api,modes,reasons,fmtDay,outcome} from './common.js'
 import {state as s,active} from './state.js'
 import {puzzles,openings} from './content.js'
 
 const toggle=(key,title,checked,sub)=>'<label class="switch"><span><b>'+title+'</b><small>'+sub+'</small></span><input type="checkbox" data-pref="'+key+'" '+(checked?'checked':'')+'></label>'
 export function settings(){
-  modal('偏好设置',toggle('sound','落子音效',s.sound,'走子或吃子时播放轻响')+toggle('motion','走棋动画',s.motion,'保留棋子移动轨迹')+toggle('hints','合法落点',s.showHints,'选子后显示可走及可吃的位置')+btn('how','对弈说明','help','link'))
+  modal('偏好设置',toggle('sound','落子音效',s.sound,'走子或吃子时播放轻响')+toggle('motion','走棋动画',s.motion,'走子、吃子、求和与终局特效')+toggle('hints','合法落点',s.showHints,'选子后显示可走及可吃的位置')+btn('how','对弈说明','help','link'))
 }
 export function openLogin(mode='login',note=''){
   const reg=mode==='register'
@@ -38,11 +40,34 @@ function title(h,sub,actions=''){
   return '<div class="section-head"><div><h1>'+h+'</h1><p>'+sub+'</p></div><div class="actions">'+actions+'</div></div>'
 }
 function empty(msg){return '<div class="empty">'+icon('book',36)+'<p>'+msg+'</p>'+btn('hall','前往对弈大厅','arrow','primary')+'</div>'}
+let lessons
+function demonstrate(index){
+  const item=lessons[index],g=item.game
+  const motion=s.motion&&motionAllowed()
+  const step=g.steps[0]
+  modal(item.name,'<div class="board-frame" inert><div class="board"></div><div id="demo-effects" class="fx-stage" aria-hidden="true"></div></div>'+
+    '<p><b>'+esc(step.notation)+'</b>　'+esc(item.tip)+'</p><div class="actions duo">'+
+    (motion?btn('mates-'+index,'重播','redo'):'')+
+    btn('mates-'+((index+1)%lessons.length),'下一种','next','primary')+'</div>','lesson-modal')
+  const stage=$('#demo-effects')
+  const board=new Chessboard(stage.previousElementSibling,()=>{})
+  const options={readonly:true,flipped:false,animate:motion}
+  board.draw({...options,fen:g.initialFen,side:1})
+  const finish=()=>{
+    if(!stage.isConnected||!$('#dialog').open)return
+    board.draw({...options,fen:g.fen,side:-1,ply:1,check:true,last:step.move})
+    if(motion)endScene(g,false,stage)
+  }
+  if(motion)setTimeout(finish,540)
+  else finish()
+}
 function study(which){
-  const chosen=which==='openings'?openings:puzzles
+  const chosen=which==='openings'?openings:which==='mates'?lessons:puzzles
+  const tab=(id,name,ico)=>btn(id,name,ico,which===id?'primary':'secondary')
+  const label=which==='openings'?'查看棋谱':which==='mates'?'观看演示':'开始挑战'
   return title('棋局研习','从经典开局走到残局，逐步拆解攻守。')+
-    '<div class="subnav">'+btn('puzzles','残局挑战','puzzle',which==='puzzles'?'primary':'secondary')+btn('openings','开局研习','book',which==='openings'?'primary':'secondary')+'</div>'+
-    '<div class="shelf">'+chosen.map((item,i)=>'<button class="lesson paper" data-do="'+which+'-'+i+'"><div class="lesson-img"><span>'+String(i+1).padStart(2,'0')+'</span></div><div class="lesson-main"><small>'+item.kind+'</small><h2>'+item.name+'</h2><p>'+item.tip+'</p><b>'+(which==='openings'?'查看棋谱':'开始挑战')+icon('arrow',16)+'</b></div></button>').join('')+'</div>'
+    '<div class="subnav">'+tab('puzzles','残局挑战','puzzle')+tab('openings','开局研习','book')+tab('mates','杀法演示','play')+'</div>'+
+    '<div class="shelf">'+chosen.map((item,i)=>'<button class="lesson paper" data-do="'+which+'-'+i+'"><div class="lesson-img"><span>'+String(i+1).padStart(2,'0')+'</span></div><div class="lesson-main"><small>'+esc(item.kind)+'</small><h2>'+esc(item.name)+'</h2><p>'+esc(item.tip)+'</p><b>'+label+icon('arrow',16)+'</b></div></button>').join('')+'</div>'
 }
 function historyList(rows){
   const states={QUEUED:'待补传',SENT:'已上报',REJECTED:'未通过'}
@@ -65,6 +90,7 @@ export async function library(page){
   }catch(e){if(page===s.page)el.innerHTML=empty(esc(e.message))}
 }
 export async function libraryAction(key,cb){
+  if(key.startsWith('mates-'))return demonstrate(Number(key.slice(6)))
   if(['login','register','logout'].includes(key)&&(active()||s.room))return toast('请先结束当前对局或退出房间，再切换账号')
   if(key.startsWith('record-')){
     const g=await api('history/'+key.slice(7))
@@ -90,7 +116,15 @@ export async function libraryAction(key,cb){
     }
     case 'pause-sync':case 'resume-sync':
       await api('sync',{paused:key==='pause-sync'});await openProfile();return
-    case 'puzzles':case 'openings':$('#library').innerHTML=study(key);return
+    case 'puzzles':case 'openings':case 'mates':{
+      const order=++ticket
+      if(key==='mates'&&!lessons)lessons=(await api('mates')).map(game=>{
+        const {title,tip}=matePattern(game)
+        return {name:title,kind:game.steps[0].notation,tip,game}
+      })
+      if(order===ticket&&s.page==='study')$('#library').innerHTML=study(key)
+      return
+    }
     case 'hall':location.hash='hall';return
   }
 }

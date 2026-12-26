@@ -31,7 +31,8 @@ async function sign(p,name){
  const b=await browser()
  let p,q,o
  try{
-   ;[p,q,o]=await Promise.all([page(b,1440,900),page(b,1280,810),page(b,390,844)])
+   const motion={reducedMotion:'no-preference'}
+   ;[p,q,o]=await Promise.all([page(b,1440,900,motion),page(b,1280,810,motion),page(b,390,844,motion)])
    await Promise.all([sign(p,'山岚'),sign(q,'渡舟'),sign(o,'云松')])
    const a=tools(p),d=tools(q),c=tools(o)
    await a.click('[data-key="rules"][data-choice="CASUAL"]')
@@ -59,10 +60,29 @@ async function sign(p,name){
    await c.wait('[data-step="4"]')
    await shot(p,'online')
    await shot(o,'watch')
+   for(const pg of [p,q,o])await pg.evaluate(()=>{
+     window.eventsSeen=[]
+     new MutationObserver(()=>{
+       const event=document.querySelector('[data-effect]')
+       if(event)window.eventsSeen.push([event.dataset.effect,event.querySelector('.fx-detail').textContent])
+     }).observe(document.querySelector('#effects'),{childList:true})
+   })
+   await a.action('draw');await a.action('confirm')
+   await d.wait('.offer')
+   await Promise.all([p,q,o].map(pg=>pg.waitForFunction(()=>window.eventsSeen.length>=1)))
+   assert.deepEqual(await Promise.all([p,q,o].map(pg=>pg.evaluate(()=>window.eventsSeen[0]))),
+     [['offer','等待对方回应'],['offer','对方请求和棋'],['offer','红方请求和棋']])
+   await p.waitForTimeout(500)
+   await shot(q,'fx-offer')
+   await d.action('decline')
+   await Promise.all([p,q,o].map(pg=>pg.waitForFunction(()=>!document.querySelector('.offer,[data-effect]')&&!document.querySelector('[data-do=draw]:disabled'))))
+   assert.equal(await p.locator('.outcome').count(),0)
    await a.action('draw');await a.action('confirm')
    await d.wait('.offer')
    await d.click('.offer [data-do="draw"]'); await d.action('confirm')
    for(const x of [a,d,c])await x.wait('.outcome')
+   for(const pg of [p,q,o])assert.deepEqual(await pg.evaluate(()=>window.eventsSeen.map(e=>e[0])),['offer','offer','draw'])
+   console.log('PASS offer, decline, second offer and agreed draw effects shown once at each seat and spectator')
    assert.equal(await p.locator('.outcome').textContent(),await q.locator('.outcome').textContent())
    assert.match(await o.locator('.outcome').textContent(),/和棋/)
    await a.action('close');await a.action('leave')

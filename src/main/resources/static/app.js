@@ -1,4 +1,5 @@
-import {Chessboard,START,color,unpack,coords,clickSound} from './board.js'
+import {Chessboard,START,color,unpack,coords,clickSound,motionAllowed} from './board.js'
+import {clearScene,offerScene,endScene} from './effects.js'
 import {$,$$,esc,icon,btn,ib,modal,close,toast,token,remember,forget,api,notationText,download,sideName,group} from './common.js'
 import {state as s,chess,at,shownFen,resetSelection,onTurn,active,watching} from './state.js'
 import {renderSetup,renderRoom} from './setup.js'
@@ -9,7 +10,7 @@ import {library,libraryAction,openLogin,openProfile,settings,handleForm} from '.
 
 const board=new Chessboard($('#board'),square=>guard(()=>choose(square)))
 const nav=[['hall','hall','对弈大厅'],['study','book','棋局研习'],['history','history','对局记录'],['ranking','trophy','排行榜']]
-let polling=false,shownResult='',lost=false,confirmAction=null,reviewTimer
+let polling=false,shownResult='',lost=false,confirmAction=null,reportTimer,waitingForReview=false
 function header(){
   $('#nav').innerHTML=nav.map(([key,ico,title])=>'<a href="#'+key+'" class="'+(s.page===key?'active':'')+'" '+(s.page===key?'aria-current="page"':'')+'>'+icon(ico,18)+title+'</a>').join('')
   $('#audio').innerHTML=icon(s.sound?'sound':'mute',20)
@@ -20,7 +21,7 @@ function header(){
 }
 function display(){
   const g=chess(),i=at(),current=g?.steps[i-1]
-  board.draw({fen:shownFen(),flipped:s.flipped,selected:s.selected,legal:s.showHints?(s.view?.legal||s.preview?.legal||[]):[],
+  board.draw({fen:shownFen(),gameId:g?.id||'',ply:i,flipped:s.flipped,selected:s.selected,legal:s.showHints?(s.view?.legal||s.preview?.legal||[]):[],
     last:current?.move||'',check:current?.check??(i===0&&s.view?.game.steps.length===0?s.view.check:s.preview?.check),
     side:i!==0?-current.side:shownFen().split(' ')[1]==='b'?-1:1,readonly:s.view?!onTurn():!!s.room,animate:s.motion,hint:s.hint})
   const banner=$('#banner')
@@ -48,6 +49,7 @@ function render(){
 async function navigate(){
   const page=location.hash.slice(1)
   s.page=nav.some(([id])=>id===page)?page:'hall'
+  if(s.page!=='hall')stopScene()
   render()
   if(s.page!=='hall')await library(s.page)
   else if(chess()?.result && !s.history && shownResult!==chess().id)showResult()
@@ -65,13 +67,36 @@ function notifyError(e){
   }else toast(e.message||'操作失败',e.code==='WRONG_SERVICE'||e.code==='OFFLINE'?9000:2600)
 }
 async function guard(fn){try{await fn()}catch(e){notifyError(e)}}
-function showResult(){
-  if(!chess()?.result || s.history || s.page!=='hall')return
-  shownResult=chess().id
-  clearTimeout(reviewTimer)
-  if(chess().report.pending>0) {
-    reviewTimer=setTimeout(()=>{if(chess()?.result && s.page==='hall' && !s.history)modal('赛后报告',reportBody(chess()),'report-modal')},2750)
-  }else modal('赛后报告',reportBody(chess()),'report-modal')
+function stopScene(){
+  clearTimeout(reportTimer)
+  waitingForReview=false
+  clearScene()
+}
+function openReport(){
+  stopScene()
+  modal('赛后报告',reportBody(chess()),'report-modal')
+}
+function showResult(animate=false,replay=false){
+  const g=chess()
+  if(!g?.result || (s.history&&!replay) || s.page!=='hall')return
+  shownResult=g.id
+  stopScene()
+  if(s.cursor!=null||$('#dialog').open)return
+  const delay=animate&&s.motion&&!document.hidden?endScene(g,s.flipped):0
+  if(!delay&&!g.report.pending)return openReport()
+  waitingForReview=!delay
+  reportTimer=setTimeout(()=>{
+    waitingForReview=false
+    if(chess()?.id===g.id && s.page==='hall' && s.cursor==null && !$('#dialog').open)openReport()
+  },delay||2750)
+}
+function replayEnding(){
+  const g=chess()
+  if(!g?.result)return
+  // Repaint the two saved positions without sending a command or resubmitting the game.
+  if(g.steps.length && g.result.reason!=='AGREED')jump(g.steps.length-1)
+  jump(g.steps.length)
+  showResult(true,true)
 }
 function applyView(next,initial=false){
   const prev=s.view
@@ -89,8 +114,19 @@ function applyView(next,initial=false){
     }
   }
   render()
+  if(prev?.drawOffer!==next.drawOffer){
+    clearScene()
+    if(!initial && next.drawOffer && !next.game.result && s.page==='hall' && s.cursor==null &&
+        !document.hidden && s.motion && motionAllowed())offerScene(next)
+  }
   if(next.game.result && !s.history){
-    if(shownResult!==next.game.id || ($('#dialog').classList.contains('report-modal')&&$('#dialog').open) || prev?.game.report.pending>0&&next.game.report.pending===0)showResult()
+    if(shownResult!==next.game.id)showResult(!initial)
+    else if(waitingForReview&&!next.game.report.pending)showResult()
+    else if($('#dialog').open && $('#dialog').classList.contains('report-modal')){
+      // Reviews can finish during the animation or after the report was closed.
+      // Only update a visible report. Never replay a scene or reopen a dismissed dialog.
+      $('#modal .modal-body').innerHTML=reportBody(next.game)
+    }
   }
 }
 async function poll(){
@@ -108,7 +144,7 @@ async function poll(){
   }finally{polling=false}
 }
 function reset(){
-  clearTimeout(reviewTimer);disconnect()
+  stopScene();board.stopMotion();disconnect()
   sessionStorage.removeItem('room');sessionStorage.removeItem('match')
   Object.assign(s,{view:null,history:false,room:null,flipped:s.opts.side===-1 && s.opts.mode!=='LOCAL',cursor:null,opening:null,puzzle:null})
   resetSelection();lost=false;shownResult=''
@@ -168,9 +204,9 @@ async function choose(square){
   }
   toast(s.selected?'该位置不能落子，请选择标记的交叉点':'请先选择'+sideName(v.side)+'的棋子')
 }
-function confirm(title,detail,label,fn) {
+function confirm(title,detail,label,fn,decoration='') {
   confirmAction=fn
-  modal(title,'<p>'+esc(detail)+'</p><div class="actions duo">'+btn('close','取消')+btn('confirm',label,'','danger')+'</div>')
+  modal(title,decoration+'<p>'+esc(detail)+'</p><div class="actions duo">'+btn('close','取消')+btn('confirm',label,'','danger')+'</div>')
 }
 function entry(fn){
   if(s.room && (active()&&!watching()||!s.view&&!watching()))return toast('请先结束联机对局或离开房间')
@@ -201,7 +237,7 @@ function roomEvent(event,data){
 }
 function jump(i){
   if(!s.view)return
-  close();$('#notice').hidden=true
+  stopScene();close();$('#notice').hidden=true
   const n=chess().steps.length
   s.cursor=i>=n?null:Math.max(0,i)
   resetSelection();render()
@@ -222,10 +258,13 @@ async function action(key){
       if(!accept && g.mode==='ONLINE' && g.rules==='XQ2020' && s.view.side!==s.view.seat)
         return toast('请在己方行棋时提和')
       const propose=g.mode==='ONLINE'&&!accept
-      return confirm(propose?'向对方提和':'确认和棋',propose?'对方同意后本局以和棋结束。':accept?'同意对方的提和请求后，本局立即结束。':'请确认双方均同意和棋。',propose?'发送提和':'同意和棋',()=>send('DRAW'))
+      // A local game has no pending-offer state. Its two players share this dialog.
+      const local=g.mode==='LOCAL'&&s.motion&&motionAllowed()
+      const mark=local?'<div class="fx-agree" aria-hidden="true"><i class="chip red">帅</i><b>求和</b><i class="chip">將</i></div>':''
+      return confirm(propose?'向对方提和':'确认和棋',propose?'对方同意后本局以和棋结束。':accept?'同意对方的提和请求后，本局立即结束。':'请确认双方均同意和棋。',propose?'发送提和':'同意和棋',()=>send('DRAW'),mark)
     }
     case 'decline':return send('DECLINE')
-    case 'flip':s.flipped=!s.flipped;display();return
+    case 'flip':stopScene();s.flipped=!s.flipped;display();return
     case 'first':return jump(0)
     case 'prev':return jump(at()-1)
     case 'next':return jump(at()+1)
@@ -236,8 +275,9 @@ async function action(key){
       if(shownFen()===fen){s.hint=r.move;display();toast(s.puzzle?.tip||'蓝圈标明建议着法')}
       return
     }
-    case 'report':return modal('赛后报告',reportBody(chess()),'report-modal')
-    case 'export':return modal('导出棋谱','<p class="muted">中文棋谱方便阅读，JSON 文件保留逐手局面和评审数据。</p>'+btn('export-txt','中文棋谱 · TXT','download','primary wide')+btn('export-json','完整记录 · JSON','download','secondary wide'))
+    case 'report':return openReport()
+    case 'replay-ending':return replayEnding()
+    case 'export':stopScene();return modal('导出棋谱','<p class="muted">中文棋谱方便阅读，JSON 文件保留逐手局面和评审数据。</p>'+btn('export-txt','中文棋谱 · TXT','download','primary wide')+btn('export-json','完整记录 · JSON','download','secondary wide'))
     case 'export-json':case 'export-txt':{
       const g=chess(),asText=key==='export-txt'
       download('弈境-'+g.id.slice(0,8)+(asText?'.txt':'.json'),asText?'\uFEFF'+notationText(g):JSON.stringify(g,null,2),asText?'text/plain;charset=utf-8':'application/json')
@@ -299,6 +339,7 @@ document.addEventListener('change',e=>{
     const name=e.target.dataset.pref
     localStorage.setItem(name,e.target.checked?'on':'off')
     s[name==='hints'?'showHints':name]=e.target.checked
+    if(name==='motion'&&!s.motion)stopScene()
     display();header()
   }
 })
@@ -315,8 +356,11 @@ document.addEventListener('submit',e=>{
   })
 })
 window.addEventListener('hashchange',()=>guard(navigate))
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{
+  if(e.matches){stopScene();board.stopMotion()}
+})
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!$('#dialog').open){resetSelection();display()}
+  if(e.key==='Escape'&&!$('#dialog').open){stopScene();resetSelection();display()}
   if(!s.view||s.page!=='hall'||$('#dialog').open||e.target.closest('button,textarea,input,select'))return
   if(e.key==='ArrowLeft')jump(at()-1)
   if(e.key==='ArrowRight')jump(at()+1)

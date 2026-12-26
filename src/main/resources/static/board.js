@@ -3,7 +3,8 @@ export const glyphs = { r:'車', n:'馬', b:'象', a:'士', k:'將', c:'砲', p:
 export const color = ch => !ch ? 0 : ch === ch.toUpperCase() ? 1 : -1
 export const sideName = n => n===1 ? '红方' : n===-1 ? '黑方' : '和棋'
 export const coords = i => String.fromCharCode(97+i%9)+(9-Math.floor(i/9))
-const position = i => [84+104*(i%9),87+104*Math.floor(i/9)]
+export const position = i => [84+104*(i%9),87+104*Math.floor(i/9)]
+export const motionAllowed = () => !matchMedia('(prefers-reduced-motion: reduce)').matches
 const digits = '九八七六五四三二一'
 export function unpack(fen) {
   const cells = []
@@ -36,6 +37,22 @@ function grid(flipped) {
     '<g class="river" text-anchor="middle" fill="currentColor"><text x="290" y="580">楚 河</text><text x="710" y="580">汉 界</text></g>'+
     '<g text-anchor="middle" class="files" fill="currentColor">'+numbers+'</g></svg>'
 }
+// Keep the captured piece at the destination until impact. Its two halves are
+// decoration only, so keyboard navigation and the new position stay usable.
+function capture(box,btn,stone){
+  const fx=document.createElement('div')
+  fx.className='take-fx'
+  fx.setAttribute('aria-hidden','true')
+  fx.style.left=btn.style.left
+  fx.style.top=btn.style.top
+  const sparks=Array.from({length:14},(_,i)=>
+    '<i style="--angle:'+i*360/14+'deg;--reach:'+(89+i*19%65)+'%"></i>').join('')
+  fx.innerHTML='<div class="shard left"></div><div class="shard right"></div>'+
+    '<div class="take-ring"></div><div class="take-sparks">'+sparks+'</div>'
+  for(const shard of fx.querySelectorAll('.shard'))shard.append(stone.cloneNode(true))
+  box.append(fx)
+  setTimeout(()=>fx.remove(),760)
+}
 export class Chessboard {
   constructor(element,click) {
     this.box=element
@@ -55,10 +72,18 @@ export class Chessboard {
       if(target){e.target.tabIndex=-1;target.tabIndex=0;target.focus()}
     })
   }
-  draw({fen,flipped,selected,legal=[],last='',check=false,side,readonly=false,animate=true,hint=''}) {
-    const key=[fen,flipped,selected,legal.join(''),last,check,side,readonly,hint].join('|')
+  stopMotion(){
+    this.box.querySelectorAll('.take-fx').forEach(el=>el.remove())
+    for(const a of this.box.getAnimations({subtree:true}))if(a.id==='move')a.cancel()
+  }
+  draw({fen,flipped,selected,legal=[],last='',check=false,side,readonly=false,animate=true,hint='',gameId='',ply=0}) {
+    const key=[gameId,ply,fen,flipped,selected,legal.join(''),last,check,side,readonly,hint,animate].join('|')
     if (key===this.lastKey) return
     this.lastKey=key
+    const forward=this.gameId===gameId && ply===this.ply+1
+    if(!animate||this.gameId!==gameId||ply<this.ply)this.stopMotion()
+    this.gameId=gameId
+    this.ply=ply
     if (flipped!==this.flipped || this.buttons.length===0) {
       this.flipped=flipped
       this.box.innerHTML=grid(flipped)
@@ -84,12 +109,18 @@ export class Chessboard {
       btn.setAttribute('aria-label',s+(p?' '+sideName(color(p))+glyphs[p]:' 空位')+(targets.has(s)?' 可落子':''))
       btn.setAttribute('aria-pressed',String(s===selected))
       btn.setAttribute('aria-disabled',String(readonly))
-      const moving=last.slice(2)===s && p && this.prev && this.prev[from]===p && this.prev[i]!==p
+      const moving=forward && animate && last.slice(2)===s && p && this.prev && this.prev[from]===p && motionAllowed()
       if (!this.prev || this.prev[i]!==p) {
+        const taken=moving && this.prev[i] && color(this.prev[i])!==color(p)
+        if(taken)capture(this.box,btn,btn.firstElementChild)
         btn.innerHTML=p?'<span class="stone '+(color(p)>0?'red':'black')+('rnck'.includes(p)?' traditional':'')+'"><span>'+glyphs[p]+'</span></span>':''
-        if(moving && animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if(moving) {
           const [xa,ya]=position(from), [xb,yb]=position(i)
-          btn.firstChild.animate([{transform:'translate('+((xa-xb)/.9)+'%,'+((ya-yb)/.9)+'%) scale(1.05)'},{transform:'translate(0,0)'}],{duration:190,easing:'cubic-bezier(.18,.64,.25,1)'})
+          const frames=[{transform:'translate('+((xa-xb)/.9)+'%,'+((ya-yb)/.9)+'%) scale(1.05)',easing:'cubic-bezier(.22,.58,.31,1)'}]
+          if(taken)frames.push({offset:.54,transform:'scale(.91)'},{offset:.77,transform:'scale(1.055)'})
+          const timing={id:'move',duration:taken?270:190}
+          btn.animate([{zIndex:6},{zIndex:6}],timing)
+          btn.firstChild.animate([...frames,{transform:'translate(0,0)'}],timing)
         }
       }
       const classes=['point']

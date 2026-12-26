@@ -1,0 +1,120 @@
+/* The two halves are old, non-interactive copies. The new stone has already landed. */
+.take-fx{position:absolute;z-index:4;width:10.4%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;--impact:140ms}
+.shard,.take-ring,.take-sparks{position:absolute;inset:0;display:grid;place-items:center}
+.shard{--drift:-72%;--spin:-34deg;clip-path:polygon(0 0,63% 0,47% 36%,56% 51%,39% 70%,46% 100%,0 100%);animation:wood-split .4s var(--impact) ease-out both}
+.shard.right{--drift:74%;--spin:39deg;clip-path:polygon(62% 0,100% 0,100% 100%,45% 100%,38% 70%,55% 51%,46% 36%)}
+@keyframes wood-split{
+  0%{transform:none}
+  45%{transform:translate(calc(var(--drift)*.65),-24%) rotate(calc(var(--spin)*.55)) scale(.91);opacity:.95}
+  100%{transform:translate(var(--drift),26%) rotate(var(--spin)) scale(.65);opacity:0}
+}
+.take-ring{border:.46cqw solid #ffe9a2;box-shadow:0 0 0 .19cqw #9e412ed1,0 0 1.7cqw #ffbf47,inset 0 0 1.2cqw #ffc65f;border-radius:50%;animation:take-ripple .42s var(--impact) cubic-bezier(.2,.55,.3,1) both}
+@keyframes take-ripple{0%{opacity:0;transform:scale(.65)}16%{opacity:1}100%{opacity:0;transform:scale(2)}}
+.take-sparks i{position:absolute;width:.53cqw;height:3.1cqw;border-radius:75% 30%;box-shadow:0 0 .43cqw #ffdf8f;background:#fff3bd;animation:take-spark .47s var(--impact) ease-out both}
+.take-sparks i:nth-child(even){background:#bc5428;width:.72cqw;height:2cqw}
+.take-sparks i:nth-child(3n){animation-duration:.55s;background:#ffe584}
+@keyframes take-spark{
+  0%{opacity:0;transform:rotate(var(--angle)) translateY(-3.5cqw) scale(.4)}
+  20%{opacity:1}
+  100%{opacity:0;transform:rotate(var(--angle)) translateY(calc(-10cqw - var(--reach))) scale(.45)}
+}
+
+/* A board-sized stage keeps the diagram aligned at every zoom level and never
+   takes focus or intercepts a move, even while a draw request is on screen. */
+.fx-stage{position:absolute;left:1.25%;width:97.5%;aspect-ratio:1000/1110;top:50%;transform:translateY(-50%);border-radius:1.22% / 1.1%;overflow:hidden;pointer-events:none;container-type:inline-size;z-index:8}
+.fx-scene,.fx-map,.fx-dust,.fx-ink{position:absolute;inset:0}
+.fx-scene{--wait:360ms;--middle:50%;--width:86%;animation:fx-life var(--duration) linear both}
+.fx-scene.victory{--wait:800ms}
+.fx-scene.peace,.fx-scene.blocked{background:radial-gradient(ellipse at center,#28331d09,#1d2c20a1)}
+.fx-scene.propose{--wait:0ms;--width:65%}
+@keyframes fx-life{0%,4%,100%{opacity:0}15%,88%{opacity:1}}
+.fx-map{width:100%;height:100%}
+.fx-shade{fill:#201608;fill-opacity:.36}
+.fx-line{--start:500ms;--stroke:#b02c16;--light:#ffdf76}
+.fx-line.cover,.fx-line.face,.fx-line.guard{--start:200ms;--stroke:#105640;--light:#c2ffc0}
+.fx-line.charge{--start:290ms}
+.fx-line.blast{--start:635ms}
+.fx-line.leap{--start:320ms}
+.fx-volley circle{fill:none;stroke:#ffe494;stroke-width:6;animation:fx-volley .55s .56s ease-out both}
+.fx-volley circle+circle{stroke:#a72d18;stroke-width:3;animation-delay:.65s}
+@keyframes fx-volley{0%{opacity:0;transform:scale(.8)}22%{opacity:1}100%{opacity:0;transform:scale(1.92)}}
+[data-effect=rooks] .fx-line.strike{--start:590ms}
+[data-effect=bolt] .fx-line.strike{--start:660ms}
+[data-effect=double] .fx-line{--start:350ms}
+[data-effect=horse-cannon] .fx-line.guard,[data-effect=fishing] .fx-line.guard{--start:140ms}
+[data-effect=horse-cannon] .fx-line.guard .fx-edge,[data-effect=fishing] .fx-line.guard .fx-edge{stroke-width:11}
+[data-effect=horse-cannon] .fx-line.guard .fx-gold,[data-effect=fishing] .fx-line.guard .fx-gold{stroke-width:4}
+.fx-line path:not(.fx-gate){fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:fx-trace .4s var(--start) ease-in-out both}
+.fx-edge{stroke:var(--stroke);stroke-width:15}
+.fx-gold{stroke:var(--light);stroke-width:6}
+.fx-flare path:not(.fx-gate){stroke:white;stroke-width:8;stroke-dasharray:.11 1;animation:fx-travel .49s var(--start) ease-in both}
+@keyframes fx-trace{from{stroke-dashoffset:1;opacity:0}to{stroke-dashoffset:0;opacity:1}}
+@keyframes fx-travel{from{stroke-dashoffset:.12}to{stroke-dashoffset:-1}}
+.fx-gate{stroke:#194e42;stroke-width:5;fill:#fcf1ae;animation:fx-mark .3s .52s ease-out both}
+.fx-lock{stroke:#91361e;stroke-width:7;stroke-linecap:round;animation:fx-mark .3s .42s ease-out both}
+.fx-aim{color:#124a37;animation:fx-mark .37s .19s cubic-bezier(.15,.7,.25,1.25) both}
+.fx-aim circle{fill:none;stroke:currentColor;stroke-width:6}
+.fx-aim circle+circle{stroke:#ffdf82;stroke-width:3;animation:fx-spin 6s linear infinite}
+.fx-aim path{fill:#ffe89a;stroke:currentColor;stroke-width:2}
+.fx-aim.king{color:#b22a12;animation-delay:.7s}
+[data-effect=cannons] .fx-aim.king,[data-effect=horse-cannon] .fx-aim.king{animation-delay:.91s}
+.fx-aim.king circle:first-child{stroke-width:8}
+.fx-aim.king circle+circle{animation-direction:reverse}
+@keyframes fx-mark{from{transform:scale(1.65);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fx-spin{to{transform:rotate(360deg)}}
+.fx-harmony{position:absolute;top:50%;left:50%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);filter:drop-shadow(0 .6cqw .8cqw #36250e70)}
+.fx-meet{animation:fx-arcs 1.9s .03s cubic-bezier(.16,.75,.22,1) both}
+@keyframes fx-arcs{0%{transform:scale(.35) rotate(-165deg);opacity:0}40%{opacity:1}100%{transform:scale(1) rotate(38deg);opacity:1}}
+.fx-legend{position:absolute;top:var(--middle);left:var(--left);width:var(--width);aspect-ratio:1540/520;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6cqw;color:#ffedbb;filter:drop-shadow(0 1.2cqw 1.35cqw #27130f5c)}
+.fx-ink{background:radial-gradient(ellipse at 40% 80%,#264c3e66,transparent 72%),linear-gradient(103deg,#193f32,#101e1a 68%,#153b32);mask:url(./art/stroke.webp) center/100% 100%;animation:fx-write .39s var(--wait) ease-out both}
+.victory .fx-ink{background:radial-gradient(ellipse at 34% 80%,#74362d78,transparent 62%),linear-gradient(108deg,#48231a,#291818 71%,#621f14)}
+@keyframes fx-write{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0)}}
+.fx-name,.fx-detail{position:relative;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.fx-name{font:normal 10.8cqw/1 var(--brush);gap:1cqw;color:#fff2c8;text-shadow:0 .3cqw .9cqw #130c05b3}
+.fx-name i{font-style:normal;animation:fx-sign .34s calc(var(--wait) + .13s + var(--n)*.077s) cubic-bezier(.15,.7,.32,1.25) both}
+.fx-name b{font:normal 3cqw/1 var(--brush);text-shadow:none;color:#fff0cd;display:grid;place-items:center;writing-mode:vertical-rl;background:#b0301d;border:.22cqw solid #f6cb92;box-shadow:0 0 0 .48cqw #a92c1e;border-radius:.5cqw;margin-left:1.5cqw;padding:.5cqw .24cqw;animation:fx-stamp .3s calc(var(--wait) + .5s) ease-out both}
+.column .fx-legend{width:28cqw;height:83cqw;flex-direction:row-reverse}
+.column .fx-ink{inset:50% auto auto 50%;width:83cqw;height:28cqw;transform:translate(-50%,-50%) rotate(90deg)}
+.column .fx-name{flex-direction:column;font-size:9.7cqw}
+.column .fx-name b{margin:1.6cqw 0 0;writing-mode:horizontal-tb;padding:.3cqw .6cqw}
+.column .fx-detail{writing-mode:vertical-rl;letter-spacing:.1em}
+.column .fx-detail:before,.column .fx-detail:after{height:5cqw;width:1px;background:linear-gradient(transparent,#fbe3a3)}
+@keyframes fx-stamp{0%{transform:rotate(9deg) scale(2.35);opacity:0}75%{transform:rotate(6deg) scale(.9);opacity:1}100%{transform:rotate(6deg)}}
+@keyframes fx-sign{from{transform:translateY(-10%) scale(1.35);opacity:0}to{transform:none;opacity:1}}
+.fx-detail{font-size:max(11px,2.6cqw);font-weight:500;letter-spacing:.14em;text-indent:.14em;gap:2cqw;line-height:1.2;color:#f7d69a;animation:fx-caption .29s calc(var(--wait) + .44s) ease-out both}
+.fx-detail:before,.fx-detail:after{content:"";width:5.5cqw;height:1px;background:linear-gradient(to right,transparent,#fbe3a3)}
+.fx-detail:after{transform:rotate(180deg)}
+@keyframes fx-caption{from{transform:translateY(45%);opacity:0}to{transform:none;opacity:1}}
+.propose .fx-name{font-size:7.2cqw}
+.propose .fx-legend{gap:1.1cqw}
+.propose .fx-detail{font-size:max(10px,2.3cqw)}
+.propose .fx-detail:before,.propose .fx-detail:after{width:3cqw}
+.fx-agree{display:flex;align-items:center;justify-content:center;gap:18px;min-height:82px;overflow:hidden;border-radius:10px;background:linear-gradient(90deg,#f4e9cd88,#fbf5e6ce 50%,#e0edd9aa),url(./art/peaks.webp) center 64%/cover}
+.fx-agree b{font:normal 37px/1 var(--brush);animation:fx-sign .35s .21s ease-out both}
+.fx-agree i{width:32px;height:32px;font-size:21px;--entry:85px;animation:fx-join .5s cubic-bezier(.17,.68,.2,1.15) both}
+.fx-agree i.red{--entry:-85px}
+@keyframes fx-join{from{opacity:0;transform:translateX(var(--entry)) rotate(75deg)}to{opacity:1;transform:none}}
+.fx-dust i{position:absolute;left:var(--x);top:var(--y);width:.75cqw;height:.75cqw;background:#fff3aa;box-shadow:0 0 .95cqw .12cqw #f6be5f;border-radius:70% 0;animation:fx-glint 1.25s calc(var(--wait) + var(--n)*.06s) ease-out both}
+.fx-dust i:nth-child(odd){--lift:10cqw}
+.fx-dust i:nth-child(3n){width:.37cqw;height:1.1cqw}
+@keyframes fx-glint{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:translate(3cqw,var(--lift,-10cqw)) rotate(195deg) scale(.3)}}
+.fx-review{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:10px;background:#f5edda}
+.fx-review strong{color:#932f1d;letter-spacing:.06em}
+.fx-review p{font-size:13px;line-height:1.55;color:#64563c;margin-top:2px}
+.fx-review .link{flex:none;font-weight:600}
+.fx-review.replay-only{justify-content:center;padding:0;background:none}
+.lesson-modal{width:min(94vw,580px,max(320px,calc((95svh - 228px)*.9 + 40px)));max-height:95svh}
+.lesson-modal .modal-head{min-height:58px;padding:10px 16px 10px 22px}
+.lesson-modal .modal-body{padding:12px 20px 18px;gap:16px}
+.lesson-modal .modal-body p{line-height:1.55}
+.lesson-modal .modal-body p b{color:var(--red)}
+@media(max-width:480px){
+  .lesson-modal .modal-body{padding-inline:12px}
+  .subnav{gap:6px;margin-bottom:17px}
+  .subnav button{padding:7px 4px;flex:1;gap:5px;font-size:13px}
+}
+@media(max-width:360px){.subnav button svg{display:none}}
+@media(prefers-reduced-motion:reduce){
+  .fx-stage,.take-fx,.fx-agree{display:none}
+  dialog[open]{animation:none}
+}
