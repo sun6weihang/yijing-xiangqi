@@ -56,7 +56,11 @@ public final class Reviewer {
             comment=current+"后双方只剩防守子力，无法继续进攻，局面判和。";
         } else {
             String next;
-            if (risk!=0) {
+            if (played.value()==-MATE+2) {
+                int taken=b.push(r);
+                next="对方可用"+reply+(b.checked() ? "直接绝杀" : "造成困毙");
+                b.pop(r,taken);
+            } else if (risk!=0) {
                 int attacker=b.at(Move.from(r));
                 String back=recapture(b,r);
                 next="对方可"+reply+"吃"+name(risk);
@@ -67,12 +71,45 @@ public final class Reviewer {
                 } else if (score<60) next+="，注意丢子";
             }
             else if (b.checked()) next="形成将军，对方可用"+reply+"应将";
-            else next="对方可应"+reply;
+            else {
+                String effect=effect(source,b,target,list,n);
+                next=(effect.isEmpty() ? "" : effect+"，")+"对方可应"+reply;
+            }
             String advice=loss==0 ? (bestText.equals(current) ? "本手为推荐走法" : "也可考虑等值的"+bestText)
-                    : "优先考虑"+bestText;
+                    : "改走"+bestText+"，估值可提高"+loss+"点";
+            if (loss>0 && best.value()==MATE-1) {
+                Board win=source.copy();
+                win.advance(Move.parse(best.move()));
+                advice="改走"+bestText+"可直接"+(win.checked() ? "绝杀" : "困毙对方");
+            }
             comment=action+"。"+next+"。"+advice+"。";
         }
         return new Review(score,grade(score),loss,best.move(),bestText,best.value(),played.value(),reply,comment);
+    }
+    // Compare the same side's legal targets before the move and immediately after it.
+    // This describes a threat in the current diagram, never a guaranteed future gain.
+    private static String effect(Board before,Board after,int move,int[] legal,int count) {
+        Board next=after.forTurn(before.side());
+        int[] moves=new int[CAPACITY];
+        int n=next.generate(moves);
+        int from=Move.from(move),to=Move.to(move),prior=0,now=0,threat=-1;
+        boolean[] attacked=new boolean[90];
+        for (int i=0;i<count;i++) {
+            int m=legal[i];
+            if (Move.from(m)==from) prior++;
+            if (before.at(Move.to(m))!=0) attacked[Move.to(m)]=true;
+        }
+        for (int i=0;i<n;i++) {
+            int m=moves[i],sq=Move.to(m);
+            if (Move.from(m)==to) now++;
+            if (next.at(sq)==0 || attacked[sq]) continue;
+            if (threat<0 || Evaluation.VALUE[Math.abs(next.at(sq))]>Evaluation.VALUE[Math.abs(next.at(threat))])
+                threat=sq;
+        }
+        if (threat>=0) return "开始威胁"+Move.square(threat)+"的"+name(next.at(threat));
+        // In check the original move count measures evasions, not ordinary mobility.
+        if (before.checked() || prior==now || Math.abs(next.at(to))==P) return "";
+        return "该子的可选落点由"+prior+"个变为"+now+"个";
     }
     private static String recapture(Board b,int reply) {
         int captured=b.push(reply);
