@@ -6,7 +6,9 @@ export const $$=selector=>Array.from(document.querySelectorAll(selector))
 export const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 export const modes={AI:'人机对弈',LOCAL:'本地双人',ONLINE:'联机对弈',PUZZLE:'残局挑战'}
 export const levels={EASY:'初级',NORMAL:'中级',HARD:'高级'}
-export const reasons={MATE:'绝杀',STALEMATE:'困毙',RESIGN:'认输',TIMEOUT:'超时',DISCONNECT:'断线超时',AGREED:'双方同意和棋',MATERIAL:'子力不足',LIMIT:'自然限着',REPETITION:'重复局面',PERPETUAL:'单方长将判负'}
+export const reasons={MATE:'绝杀',STALEMATE:'困毙',RESIGN:'认输',TIMEOUT:'超时',DISCONNECT:'断线超时',AGREED:'双方同意和棋',MATERIAL:'子力不足',LIMIT:'自然限着',REPETITION:'重复局面',PERPETUAL:'单方长将判负',
+  EARLY_REPEAT:'前 25 回合红方未变着',CHASE:'长捉未变着',MATE_THREAT:'长杀未变着',MIXED_ATTACK:'连续攻击未变着'}
+export const ruleName=rules=>rules==='XQ2020'?'竞赛 2020':'练习模式'
 export const seatName=n=>n===1?'执红':n===-1?'执黑':'随机'
 export const outcome=r=>r.winner?sideName(r.winner)+'胜':'和棋'
 export const fmtMs=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
@@ -64,7 +66,7 @@ export function download(name,text,type){
 }
 export function notationText(g){
   const lines=['弈境 · 中国象棋',modes[g.mode]+'  '+new Date(g.createdAt).toLocaleString('zh-CN'),
-    '红方 '+g.red.name+'    黑方 '+g.black.name,'起始局面 '+g.initialFen,'']
+    '红方 '+g.red.name+'    黑方 '+g.black.name,'棋规 '+ruleName(g.rules),'起始局面 '+g.initialFen,'']
   for(const p of g.steps){
     lines.push(p.number+'. '+sideName(p.side)+'  '+p.notation+'  '+p.move+'  '+(p.elapsedMs/1000).toFixed(2)+' 秒')
     const r=g.reviews[p.number-1]?.review

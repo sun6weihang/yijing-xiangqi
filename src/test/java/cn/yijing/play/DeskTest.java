@@ -15,8 +15,9 @@ class DeskTest {
     final List<RecordData> saved=new ArrayList<>();
     final List<Runnable> calls=new ArrayList<>();
     Work work=new Work(calls::add,Runnable::run,true,(d,pending)->saved.add(d),now::get);
-    Desk desk(String mode,long length) {
-        return new Desk(mode,a,mode.equals("AI") ? Player.computer(Engine.Level.EASY) : b,
+    Desk desk(String mode,long length) { return desk(mode,length,"CASUAL"); }
+    Desk desk(String mode,long length,String rules) {
+        return new Desk(mode,rules,a,mode.equals("AI") ? Player.computer(Engine.Level.EASY) : b,
                 Engine.Level.EASY,length,Board.START,work);
     }
     @Test void timeForEachSeatAndTimeout() {
@@ -106,5 +107,34 @@ class DeskTest {
         assertEquals(0,d.view(a).drawOffer());
         d.action(b,"DRAW"); d.action(a,"DRAW");
         assertEquals(new Game.Result(0,"AGREED"),saved.get(0).result());
+    }
+    @Test void officialRuleRejectsEarlyDrawRequest() {
+        var d=desk("ONLINE",600000,"XQ2020");
+        assertEquals("DRAW_TOO_EARLY",assertThrows(Problem.class,()->d.action(a,"DRAW")).code);
+        assertEquals(0,d.view(a).drawOffer());
+        assertNull(d.view(a).game().result());
+        assertTrue(saved.isEmpty());
+    }
+    @Test void onlyActiveSeatMayOfferAndExcessProposalsAreRefused() {
+        var d=new Desk("ONLINE","XQ2020",a,b,Engine.Level.NORMAL,600000,
+                Board.START.replace("0 1","0 26"),work);
+        assertEquals("TURN",assertThrows(Problem.class,()->d.action(b,"DRAW")).code);
+        d.action(a,"DRAW");
+        assertEquals("DRAW_PENDING",assertThrows(Problem.class,()->d.action(a,"DRAW")).code);
+        d.action(b,"DECLINE");
+        d.action(a,"DRAW"); d.action(b,"DECLINE");
+        assertEquals("DRAW_LIMIT",assertThrows(Problem.class,()->d.action(a,"DRAW")).code);
+        d.move(a,"h2e2",1); d.action(b,"DRAW"); d.action(a,"DRAW");
+        assertEquals("AGREED",d.view(a).game().result().reason());
+    }
+    @Test void discardedReviewIsNotAttachedToNewMoveAtSameNumber() {
+        var reviews=new ArrayList<Runnable>();
+        work=new Work(calls::add,reviews::add,true,(d,w)->saved.add(d),now::get);
+        var d=desk("AI",600000);
+        d.move(a,"h2e2",1); d.action(a,"UNDO"); d.move(a,"a3a4",1);
+        reviews.get(0).run();
+        assertEquals("PENDING",d.view(a).game().reviews().get(0).status());
+        reviews.get(1).run();
+        assertTrue(d.view(a).game().reviews().get(0).review().comment().contains("兵九进一"));
     }
 }

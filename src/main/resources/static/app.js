@@ -181,7 +181,7 @@ function entry(fn){
 function openRoom(type,room=''){
   if(s.user.kind!=='USER')return openLogin('login','请使用独立账号加入联机对局。登录后即可创建或加入房间。')
   close()
-  join({type,room,side:s.opts.side,seconds:s.opts.seconds},roomEvent)
+  join({type,room,side:s.opts.side,seconds:s.opts.seconds,rules:s.opts.rules},roomEvent)
 }
 function roomEvent(event,data){
   if(event==='state'){
@@ -215,7 +215,15 @@ async function action(key){
     case 'restart':return entry(()=>start(s.previous))
     case 'undo':return send('UNDO')
     case 'resign':return confirm('确认认输','认输后立即结算，仍可回看棋谱和评审报告。','确认认输',()=>send('RESIGN'))
-    case 'draw':return confirm('和棋','联机时需要对方同意。本地双人请确认双方均同意和棋。','同意和棋',()=>send('DRAW'))
+    case 'draw':{
+      const g=chess(),accept=!!s.view.drawOffer
+      if(g.rules==='XQ2020' && Number(g.fen.split(' ')[5])<=25)
+        return toast('竞赛规则前 25 回合不能提和。练习模式可随时协议和棋。',3500)
+      if(!accept && g.mode==='ONLINE' && g.rules==='XQ2020' && s.view.side!==s.view.seat)
+        return toast('请在己方行棋时提和')
+      const propose=g.mode==='ONLINE'&&!accept
+      return confirm(propose?'向对方提和':'确认和棋',propose?'对方同意后本局以和棋结束。':accept?'同意对方的提和请求后，本局立即结束。':'请确认双方均同意和棋。',propose?'发送提和':'同意和棋',()=>send('DRAW'))
+    }
     case 'decline':return send('DECLINE')
     case 'flip':s.flipped=!s.flipped;display();return
     case 'first':return jump(0)
@@ -250,7 +258,7 @@ async function action(key){
     }
     case 'fen':return modal('导入局面','<form id="fenForm"><label>中国象棋 FEN<textarea rows="4" name="fen" required maxlength="180">'+esc(s.opts.fen||START)+'</textarea></label><p class="muted">大写代表红方，小写代表黑方。w 为红先，b 为黑先。将帅须在九宫内。</p><button class="primary wide">验证并载入</button></form>')
     case 'reset-fen':s.opts.fen='';s.preview=null;resetSelection();return render()
-    case 'how':return modal('对弈说明','<p>选择模式、执子和每方用时，点击「开始对弈」。在标准棋盘上直接走出第一手也可以开局。</p><p>先点击己方棋子，再点击绿色圆点或带虚线圈的对手棋子。再次点击已选棋子可取消选择。</p><p>点击棋谱可只读回看，再点「回到当前棋局」。回看期间棋钟继续计时。人机可悔棋，联机断线限时 60 秒。</p><p>只要本机 Java 服务在运行，人机和本地模式都无需互联网。局后会自动保存和上传。</p>')
+    case 'how':return modal('对弈说明','<p>选择模式、执子和每方用时，点击「开始对弈」。在标准棋盘上直接走出第一手也可以开局。</p><p>先点击己方棋子，再点击绿色圆点或带虚线圈的对手棋子。再次点击已选棋子可取消选择。</p><p>竞赛模式前 25 回合不能协议和棋。重复走法可触发变着提醒，单方长将判负。练习模式可提前提和，普通局面第三次出现即判和。</p><p>点击棋谱可只读回看，再点「回到当前棋局」。回看期间棋钟继续计时。人机可悔棋，联机断线限时 60 秒。</p><p>只要本机 Java 服务在运行，人机和本地模式都无需互联网。局后会自动保存和上报。</p>')
     case 'daily':return entry(()=>start({mode:'PUZZLE',side:1,level:'HARD',seconds:300,fen:puzzles[0].fen}))
     case 'practice':{const fen=shownFen(),side=fen.split(' ')[1]==='b'?-1:1;return entry(()=>start({mode:'AI',side,level:'NORMAL',seconds:600,fen}))}
     case 'to-library':location.hash='study';return
@@ -260,8 +268,10 @@ async function action(key){
 }
 function loadRecord(g,opening=null){
   s.history=true;s.opening=opening;s.cursor=null
+  const remaining=side=>g.result?.reason==='TIMEOUT' && g.result.winner===-side ? 0 :
+    Math.max(0,g.initialMs-g.steps.filter(x=>x.side===side).reduce((n,p)=>n+p.elapsedMs,0))
   s.view={game:g,side:g.fen.split(' ')[1]==='b'?-1:1,seat:0,check:g.steps.at(-1)?.check,
-    clock:{red:Math.max(0,g.initialMs-g.steps.filter(x=>x.side===1).reduce((n,p)=>n+p.elapsedMs,0)),black:Math.max(0,g.initialMs-g.steps.filter(x=>x.side===-1).reduce((n,p)=>n+p.elapsedMs,0))}}
+    clock:{red:remaining(1),black:remaining(-1)}}
   hall()
 }
 const callbacks={render,entry,hall,start,loadRecord,reset,confirm,refresh:()=>navigate(),sound:toggleSound}
@@ -326,7 +336,7 @@ async function init(){
         const view=await api('games/'+id)
         const g=view.game
         s.flipped=view.seat===-1
-        s.previous={mode:g.mode,level:g.level,seconds:g.initialMs/1000,fen:g.initialFen,side:view.seat}
+        s.previous={mode:g.mode,rules:g.rules,level:g.level,seconds:g.initialMs/1000,fen:g.initialFen,side:view.seat}
         if(g.mode==='PUZZLE')s.puzzle=puzzles.find(x=>x.fen===g.initialFen)
         applyView(view,true)
       }catch(e){if(e.status===404||e.status===403)sessionStorage.removeItem('match');else throw e}

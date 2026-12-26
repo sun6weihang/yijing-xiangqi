@@ -4,7 +4,7 @@ export const state={
   busy:false,history:false,opening:null,puzzle:null,previous:null,preview:null,
   timeReceived:0,sound:localStorage.getItem('sound')!=='off',
   motion:localStorage.getItem('motion')!=='off',showHints:localStorage.getItem('hints')!=='off',
-  opts:{mode:'AI',side:1,level:'NORMAL',seconds:600,fen:''}
+  opts:{mode:'AI',side:1,level:'NORMAL',seconds:600,rules:'XQ2020',fen:''}
 }
 export const chess=()=>state.view?.game
 export const active=()=>!!state.view && !state.history && !chess().result

@@ -76,11 +76,16 @@ public class Api {
         return data;
     }
     @PostMapping("/engine") public Engine.Choice compute(@RequestBody Query q) {
-        return Engine.choose(new Game(q.fen()).board(),q.level()==null ? Engine.Level.HARD : q.level(),
+        return Engine.choose(playable(q.fen()),q.level()==null ? Engine.Level.HARD : q.level(),
                 q.budgetMs()==null ? 900L : Math.max(0,q.budgetMs()));
     }
     @PostMapping("/review") public Reviewer.Review evaluate(@RequestBody Query q) {
-        return Reviewer.review(new Game(q.fen()).board(),q.move());
+        return Reviewer.review(playable(q.fen()),q.move());
+    }
+    private Board playable(String fen) {
+        Game game=new Game(fen);
+        if (game.result()!=null) throw Problem.bad("FINISHED_FEN","此局面已经结束");
+        return game.board();
     }
     @GetMapping("/history") public List<Archive.Item> history() { return archive.list(me()); }
     @GetMapping("/history/{id}") public RecordData game(@PathVariable String id) { return archive.find(id,me()); }

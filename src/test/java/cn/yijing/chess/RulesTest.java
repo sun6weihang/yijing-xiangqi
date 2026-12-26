@@ -44,7 +44,7 @@ class RulesTest {
         assertEquals(START,board.fen());
     }
     @Test void notationAndHistory() {
-        Game g=new Game(START);
+        Game g=new Game(START,false);
         assertEquals("炮二平五",g.play("h2e2",23).notation());
         assertEquals("马８进７",g.play("h9g7",37).notation());
         assertEquals("马二进三",g.play("h0g2",0).notation());
@@ -70,12 +70,78 @@ class RulesTest {
     @Test void perpetualCheckLoses() {
         Game g=new Game("4k4/9/3R5/9/9/9/9/9/9/5K3 w");
         for (int i=0;i<2;i++) for (String m:"d7e7 e9d9 e7d7 d9e9".split(" ")) g.play(m,1);
+        assertNull(g.result(),"Two full cycles cannot be adjudicated as three");
+        for (String m:"d7e7 e9d9 e7d7 d9e9".split(" ")) g.play(m,1);
         assertEquals(new Game.Result(BLACK,"PERPETUAL"),g.result());
     }
-    @Test void repeatedPositionDraws() {
-        Game g=new Game(START);
+    @Test void practicePositionDrawsImmediately() {
+        Game g=new Game(START,false);
         for (int i=0;i<2;i++) for (String m:"b0c2 b9c7 c2b0 c7b9".split(" ")) g.play(m,0);
         assertEquals(new Game.Result(0,"REPETITION"),g.result());
+    }
+    @Test void competitionRepeatAtTwentyFiveMovesRequiresRedToChange() {
+        Game g=new Game(START);
+        String[] circle="b0c2 b9c7 c2b0 c7b9".split(" ");
+        for(int i=0;i<3;i++) for(String move:circle) g.play(move,0);
+        assertNull(g.result());
+        assertEquals(RED,g.ruling().responsible());
+        assertEquals("EARLY_REPEAT",g.ruling().reason());
+        g.play("a3a4",0);
+        assertNull(g.result());
+        assertNull(g.ruling());
+    }
+    @Test void permittedRepetitionSettlesWhenPlayersKeepRepeating() {
+        String fen=START.replace("0 1","0 26");
+        Game g=new Game(fen);
+        String[] circle="b0c2 b9c7 c2b0 c7b9".split(" ");
+        for(int i=0;i<3;i++) for(String move:circle) g.play(move,0);
+        assertNull(g.result());
+        assertEquals(0,g.ruling().responsible());
+        for(int i=0;i<4;i++) g.play(circle[i],0);
+        assertEquals(new Game.Result(0,"REPETITION"),g.result());
+    }
+    @Test void repeatedRookChaseMustChange() {
+        String fen="4k4/9/9/9/R3n4/9/9/9/9/4K4 w - - 0 26";
+        Game g=new Game(fen);
+        String[] circle="a5b5 e9d9 b5a5 d9e9".split(" ");
+        for(int i=0;i<3;i++) for(String move:circle) g.play(move,0);
+        assertNull(g.result());
+        assertEquals(RED,g.ruling().responsible());
+        assertEquals("CHASE",g.ruling().reason());
+        g.play(circle[0],0);
+        g.play(circle[1],0);
+        g.play(circle[2],0);
+        assertEquals(new Game.Result(BLACK,"CHASE"),g.result());
+    }
+    @Test void protectedHorseIsNotUndefendedAfterHypotheticalCapture() {
+        var g=new Game("4k4/9/9/9/R3n3r/9/9/9/9/4K4 w - - 0 26");
+        for(int i=0;i<3;i++) for(String m:"a5b5 e9d9 b5a5 d9e9".split(" ")) g.play(m,0);
+        assertEquals(0,g.ruling().responsible());
+        assertEquals("REPETITION",g.ruling().reason());
+    }
+    @Test void aChasedPieceCanChangeSquares() {
+        var g=new Game("3k5/9/9/R8/4n4/9/9/9/9/5K3 w - - 0 26");
+        for(int i=0;i<3;i++) for(String m:"a6a5 e5c6 a5a6 c6e5".split(" ")) g.play(m,0);
+        assertEquals(RED,g.ruling().responsible());
+        assertEquals("CHASE",g.ruling().reason());
+    }
+    @Test void revertingAChangeRestoresTheRuling() {
+        var g=new Game(START);
+        for(int i=0;i<3;i++) for(String m:"b0c2 b9c7 c2b0 c7b9".split(" ")) g.play(m,0);
+        var ruling=g.ruling();
+        g.play("a3a4",0);
+        assertNull(g.ruling());
+        g.rewind(12);
+        assertEquals(ruling,g.ruling());
+        for(String m:"b0c2 b9c7 c2b0".split(" ")) g.play(m,0);
+        assertEquals(new Game.Result(BLACK,"EARLY_REPEAT"),g.result());
+    }
+    @Test void earlyAgreedDrawIsRejectedOnlyInCompetitionMode() {
+        Game competition=new Game(START);
+        assertThrows(IllegalArgumentException.class,()->competition.finish(0,"AGREED"));
+        Game practice=new Game(START,false);
+        practice.finish(0,"AGREED");
+        assertEquals(new Game.Result(0,"AGREED"),practice.result());
     }
     @Test void naturalLimitAndCaptureReset() {
         Game g=new Game(START.replace("0 1","119 1"));

@@ -35,12 +35,12 @@ class StoreTest {
         queue=new DeliveryService(archive,platform,mapper,"","");
     }
     RecordData example(Player p,String reason,int winner) {
-        Game game=new Game(Board.START);
+        Game game=new Game(Board.START,false);
         var review=Reviewer.review(game.board(),"h2e2");
         game.play("h2e2",10);
         var feedback=List.of(new Feedback(1,"READY",review));
         game.finish(winner,reason);
-        return new RecordData(1,UUID.randomUUID().toString(),"LOCAL",p,Player.local(),"NORMAL",
+        return new RecordData(1,UUID.randomUUID().toString(),"LOCAL","CASUAL",p,Player.local(),"NORMAL",
                 600000,1,11,game.initial(),game.board().fen(),game.history(),feedback,game.result(),
                 RecordData.summarize(game.history(),feedback));
     }
@@ -68,6 +68,27 @@ class StoreTest {
         var bad=mapper.readValue(altered,RecordData.class);
         assertEquals(422,assertThrows(Problem.class,()->platform.accept(bad)).status);
         assertTrue(platform.ranking(me).top().isEmpty());
+    }
+    @Test void oldVersionOneGamesStillUploadAsPractice() {
+        var original=example(me,"AGREED",0);
+        String old=mapper.writeValueAsString(original).replace("\"rules\":\"CASUAL\",","");
+        assertFalse(old.contains("\"rules\""));
+        var restored=mapper.readValue(old,RecordData.class);
+        assertEquals(original,restored);
+        platform.accept(restored);
+        db.transaction(c->Database.update(c,"UPDATE received SET payload=? WHERE id=?",old,original.id()));
+        assertTrue(platform.accept(restored).duplicate());
+        assertEquals(1,platform.ranking(me).mine().draws());
+    }
+    @Test void changingTheResultCannotReuseAnExistingId() {
+        var original=example(me,"RESIGN",1);
+        platform.accept(original);
+        var changed=mapper.readValue(mapper.writeValueAsString(original)
+                .replace("\"winner\":1","\"winner\":-1"),RecordData.class);
+        assertEquals(-1,changed.result().winner());
+        assertEquals(422,assertThrows(Problem.class,()->platform.accept(changed)).status);
+        assertEquals(original,platform.received(original.id()));
+        assertEquals(1,platform.ranking(me).mine().wins());
     }
     @Test void threeOfflineGamesSurviveRestart() throws Exception {
         archive.pause(me,true);

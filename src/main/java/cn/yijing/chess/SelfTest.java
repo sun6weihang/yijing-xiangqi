@@ -8,7 +8,9 @@ import java.util.*;
 /** Reads name|FEN|space separated ICCS. Also callable without a web server or JUnit. */
 public final class SelfTest {
     private SelfTest() {}
-    public static void main(String[] args) throws IOException { run(args); }
+    public static void main(String[] args) throws IOException {
+        run(args.length==1 ? new String[]{"selftest",args[0]} : args);
+    }
     public static void run(String[] args) throws IOException {
         int count=0, errors=0;
         try (var in = args.length>1 ? Files.newBufferedReader(Path.of(args[1]),StandardCharsets.UTF_8)
@@ -16,6 +18,7 @@ public final class SelfTest {
                         SelfTest.class.getResourceAsStream("/positions.txt")),StandardCharsets.UTF_8))) {
             String line;
             while ((line=in.readLine())!=null) {
+                if (line.startsWith("\uFEFF")) line=line.substring(1);
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] fields=line.split("\\|",-1);
                 if (fields.length!=3) throw new IOException("Invalid row: "+line);

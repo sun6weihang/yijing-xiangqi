@@ -54,6 +54,9 @@ public final class Board {
         b.side=side; b.redKing=redKing; b.blackKing=blackKing; b.quiet=quiet; b.full=full;
         return b;
     }
+    public Board forTurn(int color) {
+        Board b=copy(); b.side=color; return b;
+    }
     public int at(int cell) { return cells[cell]; }
     public int side() { return side; }
     public int king(int color) { return color==RED ? redKing : blackKing; }

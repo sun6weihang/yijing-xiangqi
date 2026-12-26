@@ -1,6 +1,7 @@
 package cn.yijing.ai;
 
 import cn.yijing.chess.*;
+import java.util.List;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
@@ -48,6 +49,14 @@ class EngineTest {
         assertTrue(r.score()<60,r.toString());
         assertTrue(r.comment().contains("丢子"),r.toString());
         assertTrue(r.comment().contains("吃车"),r.toString());
+    }
+    @Test void openingPawnIsNotAMaterialBlunder() {
+        Board b=Board.parse(Board.START);
+        for (String code:List.of("a3a4","c3c4","e3e4","g3g4","i3i4")) {
+            var r=Reviewer.review(b,code);
+            assertTrue(r.score()>=75,r.toString());
+            assertFalse(r.comment().contains("丢子"));
+        }
     }
     @Test void twentyCommentsAndFormula() {
         var b=Board.parse(Board.START);

@@ -12,9 +12,11 @@ import static cn.yijing.model.Problem.bad;
 public final class Desk {
     public record View(RecordData game,int side,int seat,boolean check,List<String> legal,
                        ClockPair.Times clock,int nextSeq,long revision,boolean thinking,
-                       boolean canUndo,int drawOffer) {}
+                       boolean canUndo,int drawOffer,Notice ruling) {}
+    public record Notice(int responsible,String reason,int remaining) {}
     private final String id=UUID.randomUUID().toString();
     private final String mode;
+    private final String rules;
     private final Engine.Level level;
     private final Player red,black;
     private final long duration,created;
@@ -25,11 +27,12 @@ public final class Desk {
     private long ended,revision,generation;
     private boolean thinking,archived;
     private int drawOffer;
+    private int drawBalance;
 
-    public Desk(String mode,Player red,Player black,Engine.Level level,long duration,String fen,Work work) {
-        this.mode=mode; this.red=red; this.black=black; this.level=level;
+    public Desk(String mode,String rules,Player red,Player black,Engine.Level level,long duration,String fen,Work work) {
+        this.mode=mode; this.rules=rules; this.red=red; this.black=black; this.level=level;
         this.work=work; this.duration=duration;
-        game=new Game(fen);
+        game=new Game(fen,"XQ2020".equals(rules));
         created=work.now.getAsLong();
         clocks=new ClockPair(duration,game.board().side(),created);
         if (game.result()!=null) throw bad("FINISHED_FEN","此局面已经结束，请选择可继续对弈的局面");
@@ -52,16 +55,19 @@ public final class Desk {
         var steps=game.history();
         List<Feedback> reviews=protect ? feedback.stream().map(f->f.status().equals("PENDING")
                 ? new Feedback(f.number(),"DEGRADED",null) : f).toList() : List.copyOf(feedback);
-        return new RecordData(1,id,mode,red,black,level.name(),duration,created,ended,game.initial(),
+        return new RecordData(1,id,mode,rules,red,black,level.name(),duration,created,ended,game.initial(),
                 game.board().fen(),steps,reviews,game.result(),RecordData.summarize(steps,reviews));
     }
     public synchronized View view(Player p) {
         long now=work.now.getAsLong();
         tick(now);
         int seat=seat(p);
+        var r=game.ruling();
+        Notice notice=ended!=0 || r==null ? null : new Notice(r.responsible(),r.reason(),
+                r.responsible()==0 ? 4-r.cursor() : 2-r.offenderMoves());
         return new View(snapshot(false),game.board().side(),seat,game.board().checked(),
                 ended==0 ? game.board().moves() : List.of(),clocks.times(ended==0 ? now : ended),
-                game.size()+1,revision,thinking,canUndo(seat),drawOffer);
+                game.size()+1,revision,thinking,canUndo(seat),drawOffer,notice);
     }
     private void archive() {
         boolean pending=feedback.stream().anyMatch(f->f.status().equals("PENDING"));
@@ -159,10 +165,20 @@ public final class Desk {
                 thinking=false; generation++; revision++;
             }
             case "DRAW" -> {
+                if (game.competition() && game.board().fullMove()<=25)
+                    throw bad("DRAW_TOO_EARLY","竞赛规则规定前 25 回合（含）不能提和");
                 if (local() || (online() && drawOffer==-s)) {
                     game.finish(0,"AGREED");
                     finish(now);
-                } else if (online()) { drawOffer=s; revision++; }
+                } else if (online()) {
+                    if (drawOffer==s) throw bad("DRAW_PENDING","请等待对方回应提和");
+                    if (game.competition()) {
+                        if (s!=game.board().side()) throw bad("TURN","请在己方行棋时提和");
+                        if (drawBalance*s>=2) throw bad("DRAW_LIMIT","提和次数不能比对方多两次以上");
+                        drawBalance+=s;
+                    }
+                    drawOffer=s; revision++;
+                }
                 else throw bad("NO_DRAW","人机对战按规则自动判和");
             }
             case "DECLINE" -> {

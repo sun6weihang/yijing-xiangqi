@@ -7,6 +7,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
+import java.net.URI;
+import java.awt.Desktop;
+import java.util.Arrays;
 
 @SpringBootApplication
 @EnableScheduling
@@ -21,10 +24,23 @@ public class Yijing {
             cn.yijing.chess.SelfTest.run(args);
             return;
         }
-        var context = SpringApplication.run(Yijing.class, args);
+        var app = new SpringApplication(Yijing.class);
+        boolean open=Arrays.asList(args).contains("--open-browser");
+        if (open) app.setHeadless(false);
+        var context=app.run(args);
         var env = context.getEnvironment();
-        System.out.println("弈境 · 中国象棋  http://" + env.getProperty("server.address")
-                + ":" + env.getProperty("local.server.port"));
+        String host=env.getProperty("server.address","127.0.0.1");
+        if (host.equals("0.0.0.0") || host.equals("::")) host="127.0.0.1";
+        String url="http://"+(host.contains(":")?"["+host+"]":host)+":"+env.getProperty("local.server.port");
+        System.out.println("Yijing  "+url);
+        if (open) {
+            try {
+                if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE))
+                    Desktop.getDesktop().browse(URI.create(url));
+            } catch (Exception e) {
+                System.out.println("Open the address above in a browser.");
+            }
+        }
     }
 
     @GetMapping({"/health", "/api/health"})
