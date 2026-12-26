@@ -37,7 +37,8 @@ async function connect(account){
 try {
   const [alice,bob,fan]=await Promise.all(['甲','乙','观'].map(name=>api('register',{name:name+stamp,password:randomUUID()})))
   const [a,b,c]=await Promise.all([alice,bob,fan].map(connect))
-  a.send('CREATE',{side:1,seconds:180})
+  const rules=slow?'XQ2020':'CASUAL'
+  a.send('CREATE',{side:1,seconds:180,rules})
   const {code}=await a.state(r=>!r.guest)
   assert.match(code,/^[0-9]{6}$/)
   b.send('JOIN',{room:code})
@@ -47,6 +48,9 @@ try {
   a.send('READY');b.send('READY')
   const opened=await a.state(r=>!!r.view)
   assert.equal(opened.view.seat,1)
+  assert.equal(opened.rules,rules)
+  assert.equal(opened.view.game.rules,rules)
+  if(slow) { a.send('DRAW');await a.err('DRAW_TOO_EARLY') }
   const gameId=opened.view.game.id
   b.send('MOVE',{move:'b9c7',seq:1});await b.err('TURN')
   c.send('MOVE',{move:'b0c2',seq:1});await c.err('READ_ONLY')
@@ -62,7 +66,10 @@ try {
   }
   for(let i=0;i<50;i++)await a.until(m=>m.type==='ERROR')
   a.send('SYNC')
-  assert.equal((await a.state(r=>!!r.view)).view.game.fen,opened.view.game.fen)
+  const clean=await a.state(r=>!!r.view)
+  assert.equal(clean.view.game.fen,opened.view.game.fen)
+  assert.equal(clean.view.nextSeq,1)
+  assert.equal(clean.view.game.steps.length,0)
   a.send('MOVE',{move:'h2e2',seq:1})
   const before=await b.state(r=>r.view?.nextSeq===2)
   assert.equal(before.view.side,-1)
@@ -77,6 +84,7 @@ try {
   back.send('RESUME',{room:code})
   const resumed=await back.state(r=>r.view?.nextSeq===2)
   assert.equal(resumed.view.game.fen,before.view.game.fen)
+  assert.deepEqual(resumed.view.game.steps,before.view.game.steps)
   assert.equal(resumed.view.side,-1)
   assert.equal(resumed.view.clock.blackOffline,0)
   assert.ok(Math.abs(before.view.clock.black-resumed.view.clock.black-(Date.now()-began))<1600)
@@ -105,6 +113,7 @@ try {
   }
   await wait(1600)
   const result=await api('platform/games/'+gameId,null,alice.token)
+  assert.equal(result.rules,rules)
   assert.equal(result.steps.length,2)
   assert.equal(result.report.pending,0)
   console.log('PASS uploaded',result.result)

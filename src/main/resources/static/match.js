@@ -1,4 +1,4 @@
-import {icon,btn,ib,esc,modes,fmtMs,reasons,outcome,sideName} from './common.js'
+import {icon,btn,ib,esc,modes,fmtMs,reasons,outcome,sideName,ruleName} from './common.js'
 import {state as s,chess,at,watching,active} from './state.js'
 const seats=(v,g)=>[1,-1].map(side=>{
   const player=side===1?g.red:g.black
@@ -31,6 +31,14 @@ export function stepReview(g,index){
     (r?'<p>'+esc(r.comment)+'</p><div class="best">最佳 <b>'+esc(r.bestNotation)+'</b><span>损失 '+r.loss+'</span></div>':
       '<p>'+(f?.status==='DEGRADED'?'本手评审已降级，不影响对局。':f?'正在分析本手合法着法…':'每手落子后，查看评分和改进建议。')+'</p>')+'</div>'
 }
+function rulingNotice(v){
+  const r=v.ruling
+  if(!r||s.cursor!=null||s.history)return ''
+  const title={EARLY_REPEAT:'前 25 回合重复',CHASE:'长捉',MATE_THREAT:'长杀',MIXED_ATTACK:'连续攻击'}
+  const msg=r.responsible?title[r.reason]+'，'+sideName(r.responsible)+'须在 '+r.remaining+' 着内变着，否则判负。':
+    '重复局面。若接下来 '+r.remaining+' 手双方均不变着，将判和。'
+  return '<p class="ruling" role="alert">'+esc(msg)+'</p>'
+}
 export function renderMatch(){
   const g=chess(), v=s.view, i=at(), last=g.steps.length
   const title=s.opening?.name||(s.history?'棋局复盘':s.puzzle?.name||modes[g.mode])
@@ -60,7 +68,9 @@ export function renderMatch(){
   return '<section class="paper match">'+
     '<div class="match-head"><h2>'+esc(title)+'</h2><div class="tools">'+ib('flip','翻转棋盘','flip')+ib('copy-fen','复制当前 FEN','copy')+(g.mode!=='ONLINE'||end?ib('new','新建对局','plus'):'')+'</div></div>'+
     (s.room?'<div class="room-meta">房间 '+s.room.code+ib('copy-room','复制房间号','copy')+'<span>'+icon('eye',15)+' '+s.room.watchers+(watchingNow?' · 观战中':'')+'</span></div>':'')+
+    (s.opening?'':'<div class="rule-note">'+ruleName(g.rules)+'</div>')+
     (!s.opening?'<div class="seats">'+seats(v,g)+'</div>':'')+
+    rulingNotice(v)+
     '<div class="line-head"><b>棋谱</b><span class="status '+(v.check?'warning':'')+'">'+esc(status)+'</span></div>'+
     '<div class="scroll-steps" id="steps">'+stepButtons(g,i)+'</div>'+
     '<div class="tools step-tools">'+ib('first','初始局面','first',i?'':'disabled')+ib('prev','上一步','prev',i?'':'disabled')+

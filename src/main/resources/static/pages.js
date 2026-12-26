@@ -77,7 +77,7 @@ export async function libraryAction(key,cb){
   if(key.startsWith('openings-')){
     const info=openings[Number(key.slice(9))]
     const steps=await api('line',{moves:info.moves})
-    return cb.entry(()=>cb.loadRecord({mode:'LOCAL',red:{name:'红方'},black:{name:'黑方'},initialMs:600000,initialFen:START,fen:steps.at(-1).fen,steps,reviews:[]},info))
+    return cb.entry(()=>cb.loadRecord({mode:'LOCAL',rules:'CASUAL',red:{name:'红方'},black:{name:'黑方'},initialMs:600000,initialFen:START,fen:steps.at(-1).fen,steps,reviews:[]},info))
   }
   switch(key){
     case 'refresh':return library(s.page)

@@ -1,4 +1,4 @@
-import {icon,esc,btn,ib,group,levels,seatName,timeControl,fmtTime} from './common.js'
+import {icon,esc,btn,ib,group,levels,seatName,timeControl,fmtTime,ruleName} from './common.js'
 import {daily} from './content.js'
 const seal='<span class="small-seal">弈</span>'
 function levelBadge(n) {
@@ -15,6 +15,8 @@ export function renderSetup(opt,user){
   if(opt.mode==='LOCAL')body+='<div class="info-row">'+icon('users',23)+'<div><b>同屏对弈</b><p>两人轮流操作同一棋盘，红方先行。</p></div></div>'
   if(opt.mode!=='LOCAL')body+=row(opt.mode==='ONLINE'?'房主执子':'我的执子',side)
   body+=row('每方用时',timeControl(opt.seconds))
+  body+=row('棋规标准',group('rules', [['XQ2020','竞赛 2020'],['CASUAL','练习模式']],
+    opt.rules||'XQ2020'))
   if(opt.mode==='ONLINE'){
     body+='<div class="start-row">'+btn('create-room','创建房间','plus','primary wide')+'</div><div class="actions duo">'+btn('join-box','加入房间','users')+btn('watch-box','输入房号观战','eye')+'</div>'
     if(user?.kind!=='USER')body+='<p class="muted center sign-hint">联机需要登录，'+btn('login','登录 / 注册','','link')+'</p>'
@@ -33,7 +35,7 @@ export function renderRoom(room,me) {
   const seat=(player,side,ready,online)=>'<div class="player-row"><i class="chip '+(side===1?'red':'')+'">'+(side===1?'帅':'將')+'</i><b>'+
     (player?esc(player.name):'等待加入')+'</b><span>'+(!player?'空席':!online?'重连中':ready?'已准备':'未准备')+'</span></div>'
   return '<section class="paper setup"><div class="ink-head"><h1>联机对弈</h1>'+seal+'</div><div class="options room">'+
-    '<div class="caption">房间号 · '+fmtTime(room.seconds)+' / 方</div><div class="code">'+room.code+ib('copy-room','复制房间号','copy')+'</div>'+
+    '<div class="caption">房间号 · '+fmtTime(room.seconds)+' / 方 · '+ruleName(room.rules)+'</div><div class="code">'+room.code+ib('copy-room','复制房间号','copy')+'</div>'+
     seat(room.host,room.hostSide,room.hostReady,room.hostOnline)+seat(room.guest,-room.hostSide,room.guestReady,room.guestOnline)+
     '<p class="muted">'+(room.watching?'你在观战席。':'你是'+(host?'房主，':'棋手，')+seatName(host?room.hostSide:-room.hostSide)+'。')+' 双方准备后自动开局。</p>'+
     (!room.watching?btn('ready', (host?room.hostReady:room.guestReady)?'等待对手准备':'准备就绪','check','primary wide',(host?room.hostReady:room.guestReady)?'disabled':''):'')+

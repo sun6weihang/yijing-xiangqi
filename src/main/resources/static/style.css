@@ -105,6 +105,15 @@ textarea{font:14px/1.65 Consolas,monospace;resize:vertical}
 #banner{position:absolute;bottom:4%;font-size:14px;z-index:3;background:#24382de6}
 #notice{white-space:normal;width:max-content}
 .center{text-align:center}
+@media(min-width:951px) and (min-height:836px) and (max-height:1030px){
+  .options{padding-block:18px;gap:clamp(12px,calc(5vh - 28px),22px)}
+  .option .caption{margin-bottom:7px}
+  .ink-head{height:clamp(86px,calc(25vh - 122px),128px)}
+  .choices.tabs button{min-height:51px}
+  .daily{min-height:82px;padding-block:11px}
+  #panel{gap:14px}
+  .hall{padding-block:24px 31px}
+}
 @media(min-width:951px) and (max-height:835px){
   :root{--bar:68px;--boardW:min(644px,max(490px,calc((100svh - 124px)*.903)),calc(94vw - var(--panel) - var(--gap)))}
   .hall{padding:22px 0 29px}
@@ -118,7 +127,7 @@ textarea{font:14px/1.65 Consolas,monospace;resize:vertical}
   #panel{gap:14px}
   .brand span{font-size:39px}
 }
-@media(min-width:951px) and (max-height:730px){
+@media(min-width:951px) and (max-height:790px){
   :root{--bar:62px}
   .ink-head{height:79px}
   .options{gap:12px;padding-top:14px;padding-bottom:13px}
@@ -127,6 +136,12 @@ textarea{font:14px/1.65 Consolas,monospace;resize:vertical}
   .start-row .primary{min-height:45px}
   .daily{min-height:72px;padding:8px 7%}
   .option .caption{margin-bottom:5px}
+}
+@media(min-width:951px) and (max-height:750px){
+  .hall{padding-block:14px 20px}
+  .daily{padding-block:6px;min-height:66px}
+  #panel{gap:10px}
+  .options{gap:10px}
 }
 @media(max-width:1120px){
   .bar{padding:0 3.5%;gap:40px}#nav{gap:24px}#nav a{font-size:14px;gap:6px}

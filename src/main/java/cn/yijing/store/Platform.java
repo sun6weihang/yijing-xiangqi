@@ -27,9 +27,10 @@ public final class Platform {
             require(data!=null && data.version()==1 && data.result()!=null && data.endedAt()>=data.createdAt());
             require(UUID.fromString(data.id()).toString().equals(data.id()));
             require(Set.of("LOCAL","AI","ONLINE","PUZZLE").contains(data.mode()));
+            require(Set.of("XQ2020","CASUAL").contains(data.rules()));
             require(!data.red().id().equals(data.black().id()) && data.initialMs()>0);
             require(data.steps().size()==data.reviews().size());
-            var game=new Game(data.initialFen());
+            var game=new Game(data.initialFen(),"XQ2020".equals(data.rules()));
             for (int i=0;i<data.steps().size();i++) {
                 Game.Ply submitted=data.steps().get(i);
                 Game.Ply actual=game.play(submitted.move(),submitted.elapsedMs());
@@ -61,7 +62,7 @@ public final class Platform {
                     data.id(),payload,System.currentTimeMillis());
             if (n==0) {
                 try (var s=query(c,"SELECT payload FROM received WHERE id=?",data.id());var r=s.executeQuery()) {
-                    require(r.next() && payload.equals(r.getString(1)));
+                    require(r.next() && data.equals(json.readValue(r.getString(1),RecordData.class)));
                 }
                 return new Receipt(data.id(),true);
             }

@@ -19,9 +19,9 @@ import static cn.yijing.model.Problem.bad;
 /** Room membership and numbering are serialized. Outgoing network writes run on a separate pool. */
 @Component
 public final class RoomHub extends TextWebSocketHandler {
-    public record Message(Integer v,String type,String token,String room,Integer side,Integer seconds,
+    public record Message(Integer v,String type,String token,String room,Integer side,Integer seconds,String rules,
                           Integer seq,String move) {}
-    public record State(String code,Player host,Player guest,int hostSide,int seconds,boolean hostReady,
+    public record State(String code,Player host,Player guest,int hostSide,int seconds,String rules,boolean hostReady,
                         boolean guestReady,boolean hostOnline,boolean guestOnline,int watchers,
                         boolean watching,Desk.View view) {}
     private final ExecutorService writers=cn.yijing.Threads.pool("socket-",4,256);
@@ -62,7 +62,7 @@ public final class RoomHub extends TextWebSocketHandler {
         void error(Problem p) { send(Map.of("v",1,"type","ERROR","code",p.code,"message",p.getMessage())); }
     }
     private static final class Room {
-        final String code;
+        final String code,rules;
         final Player host;
         final int side,seconds;
         final Set<Peer> clients=new LinkedHashSet<>();
@@ -70,13 +70,13 @@ public final class RoomHub extends TextWebSocketHandler {
         boolean hostReady,guestReady;
         long touched=System.currentTimeMillis(),sentRevision=-1;
         Desk game;
-        Room(String code,Player host,int side,int seconds) {
-            this.code=code; this.host=host; this.side=side; this.seconds=seconds;
+        Room(String code,Player host,int side,int seconds,String rules) {
+            this.code=code; this.host=host; this.side=side; this.seconds=seconds; this.rules=rules;
         }
         boolean online(Player p) { return p!=null && clients.stream().anyMatch(c->p.equals(c.user) && !c.watching); }
         boolean player(Player p) { return host.equals(p) || p.equals(guest); }
         State state(Peer c) {
-            return new State(code,host,guest,side,seconds,hostReady,guestReady,online(host),online(guest),
+            return new State(code,host,guest,side,seconds,rules,hostReady,guestReady,online(host),online(guest),
                     (int)clients.stream().filter(x->x.watching).count(),c.watching,game==null ? null : game.view(c.user));
         }
         void sync(Peer c) { c.send(Map.of("v",1,"type","STATE","room",state(c))); }
@@ -149,7 +149,9 @@ public final class RoomHub extends TextWebSocketHandler {
             Tables.duration(seconds);
             String code;
             do { code=Integer.toString(100000+random.nextInt(900000)); } while (rooms.containsKey(code));
-            room=new Room(code,p.user,side,seconds);
+            String rules=m.rules()==null?"XQ2020":m.rules();
+            if (!Set.of("XQ2020","CASUAL").contains(rules)) throw bad("BAD_RULES","请选择有效的棋规");
+            room=new Room(code,p.user,side,seconds,rules);
             rooms.put(code,room);
         } else {
             room=rooms.get(m.room());
@@ -181,7 +183,8 @@ public final class RoomHub extends TextWebSocketHandler {
             if (room.game!=null) throw bad("STARTED","已经开局");
             if (p.user.equals(room.host)) room.hostReady=true; else room.guestReady=true;
             if (room.hostReady && room.guestReady && room.online(room.host) && room.online(room.guest)) {
-                room.game=tables.online(room.side==1 ? room.host : room.guest, room.side==1 ? room.guest : room.host,room.seconds);
+                room.game=tables.online(room.side==1 ? room.host : room.guest,
+                        room.side==1 ? room.guest : room.host,room.seconds,room.rules);
             }
         } else {
             if (room.game==null) throw bad("NOT_STARTED","双方准备后开局");

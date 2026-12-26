@@ -5,9 +5,13 @@ import cn.yijing.chess.Game;
 import java.util.*;
 
 /** Versioned payload used both for a live snapshot and for a replayable archived game. */
-public record RecordData(int version,String id,String mode,Player red,Player black,String level,
+public record RecordData(int version,String id,String mode,String rules,Player red,Player black,String level,
                          long initialMs,long createdAt,long endedAt,String initialFen,String fen,
                          List<Game.Ply> steps,List<Feedback> reviews,Game.Result result,Report report) {
+    // Older version-1 records predate the selector and always used practice rules.
+    public RecordData {
+        if (version==1 && rules==null) rules="CASUAL";
+    }
     public record Feedback(int number,String status,Review review) {}
     public record Stats(int count,double average,int mistakes) {}
     public record Report(Stats red,Stats black,List<Integer> worst,int degraded,int pending) {}
