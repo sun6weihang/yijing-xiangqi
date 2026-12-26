@@ -24,7 +24,7 @@ let log=''
 for(const pipe of [child.stdout,child.stderr])pipe.on('data',d=>log=(log+d).slice(-2200))
 const start=Date.now()
 const list=process.argv.slice(2)
-const scripts=list.length?list:['browser.cjs','play.cjs','online.cjs','checks.cjs','opening.cjs','effects.cjs','audio.cjs','check-animation.cjs','rooms.mjs','realtime']
+const scripts=list.length?list:['browser.cjs','play.cjs','online.cjs','share.cjs','share-start.cjs','checks.cjs','opening.cjs','effects.cjs','audio.cjs','check-animation.cjs','rooms.mjs','realtime']
 try{
   while(true){
     if(child.exitCode!==null||Date.now()-start>60000)throw Error('Cannot start private instance. '+log)

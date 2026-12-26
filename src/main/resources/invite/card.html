@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>弈境 · @@MODE@@邀请</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#203e35;background:#f5f1e6;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+body{min-height:100vh;margin:0;padding:30px 20px;display:grid;place-items:center;background:radial-gradient(ellipse at 6% 100%,#c9d8cc,transparent 52%),radial-gradient(ellipse at 95% 5%,#e7d9ba,transparent 48%)}
+main{width:min(100%,806px);min-width:0;padding:34px 38px 28px;background:#fffdf7;border:1px solid #d9d3c1;border-radius:18px;box-shadow:0 15px 70px #3149401a}
+header,.brand,.tools{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;border-bottom:1px solid #dedbcb;padding-bottom:21px}
+.brand{font:700 25px KaiTi,STKaiti,serif;letter-spacing:.09em}
+i{font:21px STKaiti,KaiTi,serif;border:3px double #fffdf7;border-radius:7px;background:#a63b2b;color:white;padding:4px 5px}
+a{color:#215749;text-decoration:none;font-weight:600}
+section{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 238px;gap:38px;padding:25px 0}
+h1{font:700 30px/1.4 SimSun,serif;margin:4px 0 10px}
+p{margin:0 0 20px;color:#58685f}
+label{display:flex;align-items:center;gap:10px;font-size:15px}
+input,button,textarea{font:inherit;border-radius:8px;min-width:0}
+input,textarea{background:#f8f7f0;color:#203e35;border:1px solid #d1d2c3;outline-color:#287161;padding:8px 12px}
+input{width:152px;text-align:center;font-weight:600;letter-spacing:.14em}
+input::placeholder{font-size:14px;letter-spacing:normal;font-weight:400}
+textarea{display:block;width:100%;font:14px/1.55 Consolas,monospace;margin:14px 0 12px;resize:none;overflow-wrap:anywhere;word-break:break-all}
+button{color:white;border:none;background:#225d50;cursor:pointer;padding:10px 20px;font-weight:600}
+button:hover{background:#16483d}
+button:disabled{opacity:.55;cursor:default}
+output{font-size:14px;color:#87502c}
+#time{font-size:14px;font-weight:600;color:#8a3927}
+figure{margin:0;text-align:center}
+img{display:block;width:100%;border-radius:10px;border:1px solid #dedbcb}
+figcaption{margin-top:10px;color:#54675e;font-size:14px}
+footer{border-top:1px solid #dedbcb;padding-top:18px;color:#58685f;font-size:14px}
+footer strong{color:#873625}
+@media(max-width:710px){body{padding:14px}main{padding:22px}section{grid-template-columns:minmax(0,1fr);gap:22px}figure{margin:auto;width:min(236px,100%)}.brand{font-size:20px}header a{font-size:14px}h1{font-size:26px}.tools{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="brand"><i>弈</i>@@MODE@@</div><a href="@@GAME@@/#hall" target="_blank" rel="noopener noreferrer">打开我的大厅 ↗</a></header>
+  <section>
+    <div>
+      <h1>邀棋友，下一局</h1>
+      <div id="time" hidden></div>
+      <p>在「联机对弈」创建房间，把邀请链接和房号发给朋友。两人分别登录各自账号，入座后都点「准备就绪」。</p>
+      <label>带上房间号<input inputmode="numeric" maxlength="6" placeholder="选填 6 位数字" autocomplete="off"></label>
+      <textarea readonly rows="3" aria-label="完整邀请链接" spellcheck="false">@@LINK@@</textarea>
+      <div class="tools"><button>复制邀请链接</button><output aria-live="polite"></output></div>
+    </div>
+    <figure><img src="data:image/png;base64,@@QR@@" alt="联机大厅邀请二维码"><figcaption>扫码进大厅，再输入房号</figcaption></figure>
+  </section>
+  <footer>@@TIP@@<br><strong>仅分享给认识的棋友。</strong> 对局中请保持电脑联网，保留游戏和分享进程。双击「停止分享.cmd」可以让邀请失效。</footer>
+</main>
+<script>
+const field=document.querySelector('input'),link=document.querySelector('textarea'),copy=document.querySelector('button'),note=document.querySelector('output')
+const base=link.value
+const expiry=@@EXPIRES@@
+if(expiry){
+  const time=document.getElementById('time')
+  time.hidden=false
+  const refresh=()=>{
+    const left=Math.ceil((expiry-Date.now())/60000)
+    time.textContent=left>0?'预计还可使用 '+left+' 分钟'+(left<=10?'，建议先结束本局再重新分享。':''):'邀请已到期。请双击「备用联机.cmd」获取新链接。'
+    if(left<=0){
+      field.disabled=copy.disabled=true
+      link.value=''
+      document.querySelector('figure').hidden=true
+      note.textContent=''
+      clearInterval(timer)
+    }
+  }
+  const timer=setInterval(refresh,10000)
+  refresh()
+}
+field.oninput=()=>{
+  field.value=field.value.replace(/\D/g,'').slice(0,6)
+  const ready=field.value.length===6
+  copy.disabled=field.value.length>0&&!ready
+  note.textContent=copy.disabled?'房号应有 6 位':''
+  link.value=base+(ready?'.'+field.value:'')
+  copy.textContent=ready?'复制带房号的链接':'复制邀请链接'
+}
+link.onclick=()=>link.select()
+copy.onclick=async()=>{
+  try{await navigator.clipboard.writeText(link.value);note.textContent='已复制，可以发给朋友了'}
+  catch{link.select();note.textContent='请按 Ctrl+C 复制已选链接'}
+}
+</script>
+</body>
+</html>

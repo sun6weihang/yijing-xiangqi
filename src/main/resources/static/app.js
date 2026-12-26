@@ -222,7 +222,7 @@ function entry(fn){
   }else {reset();return fn()}
 }
 function openRoom(type,room=''){
-  if(s.user.kind!=='USER')return openLogin('login','请使用独立账号加入联机对局。登录后即可创建或加入房间。')
+  if(s.user?.kind!=='USER')return openLogin('login','请使用独立账号加入联机对局。登录后即可创建或加入房间。')
   close()
   join({type,room,side:s.opts.side,seconds:s.opts.seconds,rules:s.opts.rules},roomEvent)
 }
@@ -303,8 +303,9 @@ async function action(key){
     case 'leave':if(!transmit('LEAVE')){reset();hall()}return
     case 'join-box':case 'watch-box':{
       const watch=key==='watch-box'
-      if(s.user.kind!=='USER')return openLogin('login','登录后即可加入房间。')
-      return modal(watch?'输入房号观战':'加入房间','<form id="roomForm" data-watch="'+watch+'"><label>6 位房间号<input required name="room" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="请输入房间号" autofocus></label><button class="primary wide">'+(watch?'开始观战':'加入房间')+'</button></form>')
+      if(s.user?.kind!=='USER')return openLogin('login','登录后即可加入房间。')
+      const suggested=sessionStorage.getItem('inviteRoom')||''
+      return modal(watch?'输入房号观战':'加入房间','<form id="roomForm" data-watch="'+watch+'"><label>6 位房间号<input required name="room" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value="'+(/^\d{6}$/.test(suggested)?suggested:'')+'" placeholder="请输入房间号" autofocus></label><button class="primary wide">'+(watch?'开始观战':'加入房间')+'</button></form>')
     }
     case 'fen':return modal('导入局面','<form id="fenForm"><label>中国象棋 FEN<textarea rows="4" name="fen" required maxlength="180">'+esc(s.opts.fen||START)+'</textarea></label><p class="muted">大写代表红方，小写代表黑方。w 为红先，b 为黑先。将帅须在九宫内。</p><button class="primary wide">验证并载入</button></form>')
     case 'reset-fen':s.opts.fen='';s.preview=null;resetSelection();return render()
@@ -324,7 +325,14 @@ function loadRecord(g,opening=null){
     clock:{red:remaining(1),black:remaining(-1)}}
   hall()
 }
-const callbacks={render,entry,hall,start,loadRecord,reset,confirm,refresh:()=>navigate()}
+async function afterLogin(){
+  await navigate()
+  if(s.user?.kind==='USER'&&s.page==='hall'&&!s.view&&!s.room&&s.opts.mode==='ONLINE'){
+    const code=sessionStorage.getItem('inviteRoom')
+    if(code&&/^\d{6}$/.test(code))await action('join-box')
+  }
+}
+const callbacks={render,entry,hall,start,loadRecord,reset,confirm,refresh:afterLogin}
 initSound()
 $('#audio').onclick=()=>{muteAll();header()}
 $('#settings').onclick=settings
@@ -378,7 +386,10 @@ document.addEventListener('submit',e=>{
       const result=await api('rules',fields)
       if(result.result)throw Error('此局面已经结束，请载入可继续对弈的 FEN')
       s.opts.fen=result.fen;s.preview=result;close();resetSelection();render();toast('局面已载入，'+sideName(result.side)+'先行')
-    }else if(form.id==='roomForm')openRoom(form.dataset.watch==='true'?'WATCH':'JOIN',fields.room)
+    }else if(form.id==='roomForm'){
+      sessionStorage.removeItem('inviteRoom')
+      openRoom(form.dataset.watch==='true'?'WATCH':'JOIN',fields.room)
+    }
     else await handleForm(form,fields,callbacks)
   })
 })
@@ -393,6 +404,8 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight')jump(at()+1)
 })
 async function init(){
+  const invited=location.hash==='#online'
+  if(invited){s.opts.mode='ONLINE';history.replaceState(null,'','#hall')}
   header();render()
   try{
     if(token()){
@@ -412,7 +425,14 @@ async function init(){
         applyView(view,true)
       }catch(e){if(e.status===404||e.status===403)sessionStorage.removeItem('match');else throw e}
     }
-    await navigate()
+    if(invited&&!room&&!id){
+      await afterLogin()
+      if(s.user.kind!=='USER'&&!$('#dialog').open){
+        const code=sessionStorage.getItem('inviteRoom')
+        const invite=code&&/^\d{6}$/.test(code)?'登录后即可加入房间 '+code+'。':'登录后，点「加入房间」并输入房主的六位房号。'
+        openLogin('login',invite+'第一次来可以先注册。')
+      }
+    }else await navigate()
   }catch(e){notifyError(e);if(e.code==='OFFLINE')setTimeout(init,3000)}
 }
 setInterval(()=>{if(s.view?.thinking||chess()?.report?.pending)poll()},200)

@@ -16,6 +16,15 @@ import java.util.Arrays;
 @RestController
 public class Yijing {
     public static void main(String[] args) throws Exception {
+        if (args.length > 0 && args[0].equals("invite")) {
+            int status=DesktopInvite.run(Arrays.copyOfRange(args,1,args.length));
+            if (status!=0) System.exit(status);
+            return;
+        }
+        if (args.length > 0 && args[0].equals("share")) {
+            cn.invite.InviteServer.launch(Arrays.copyOfRange(args,1,args.length));
+            return;
+        }
         if (args.length > 0 && args[0].equals("benchmark")) {
             cn.yijing.ai.Benchmark.main(args);
             return;

@@ -46,13 +46,14 @@ export function forget(){
   if(localStorage.getItem('session')===token())localStorage.removeItem('session')
   sessionStorage.removeItem('session');sessionStorage.removeItem('match');sessionStorage.removeItem('room')
 }
-const wrongService=()=>Object.assign(new Error('当前地址没有运行弈境。请双击 start.cmd，在新打开的页面操作。'),{code:'WRONG_SERVICE'})
-const offline=()=>Object.assign(new Error('无法连接弈境。请确认启动窗口仍在运行，或双击 start.cmd 重新打开。'),{code:'OFFLINE'})
+const invited=sessionStorage.getItem('invited')==='1'
+const wrongService=()=>Object.assign(new Error(invited?'邀请已过期或连接已变更，请向房主索取新链接。':'当前地址没有运行弈境。请双击 start.cmd，在新打开的页面操作。'),{code:'WRONG_SERVICE'})
+const offline=()=>Object.assign(new Error(invited?'暂时连不上房主，请检查网络或重新打开完整邀请链接。':'无法连接弈境。请确认启动窗口仍在运行，或双击 start.cmd 重新打开。'),{code:'OFFLINE'})
 async function verifyService(){
   // An old tab can outlive its Java process. Check the responder without sending user data.
   let response
   try{
-    response=await fetch('/health',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(3200)})
+    response=await fetch('/health',{cache:'no-store',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(invited?12000:3200)})
   }catch{throw offline()}
   if(!response.ok || !response.headers.get('content-type')?.includes('application/json'))throw wrongService()
   const health=await response.json().catch(()=>null)
@@ -66,7 +67,7 @@ export async function api(path,data,timeout=6500){
   if(data!==undefined)headers['Content-Type']='application/json'
   let res
   try {
-    res=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers,body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(timeout),cache:'no-store',credentials:'omit',redirect:'error'})
+    res=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers,body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(invited?Math.max(timeout,15000):timeout),cache:'no-store',credentials:'same-origin',redirect:'error'})
   }catch{
     throw offline()
   }
