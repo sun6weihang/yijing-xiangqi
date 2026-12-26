@@ -1,0 +1,40 @@
+Private Java service ready after 2575 ms
+Running browser.cjs
+Screenshot home height 900
+Screenshot home1280 height 720
+Screenshot home1920 height 1080
+Screenshot home390 height 1281
+Running play.cjs
+Screenshot home height 900
+Screenshot selected height 900
+Screenshot game height 900
+Screenshot phone-game height 1119
+Screenshot report height 905
+Screenshot records height 900
+Screenshot ranking height 900
+Screenshot study height 980
+Screenshot puzzle-mate height 900
+PASS 10 illegal moves, history 5/6, score, export, replay, AI undo, mate
+Running online.cjs
+Screenshot lobby height 900
+Screenshot online height 900
+Screenshot watch height 1202
+Screenshot rank-verified height 900
+Screenshot opening height 900
+PASS 3 pages: register, room, spectator, reload, agreed draw, rankings, opening practice
+Running checks.cjs
+PASS 9 viewports by 3 modes, no horizontal overflow
+Screenshot change height 900
+PASS clock, draw restriction, prompt, result, JSON export and report
+Screenshot check height 900
+Screenshot queued height 900
+PASS FEN, check, mate, queued archive and restored sync
+Running rooms.mjs
+PASS seats, turn, seq, undo, read-only spectator and 50 invalid messages
+PASS reconnect after 447 ms, position and clock
+PASS uploaded { winner: 0, reason: 'AGREED' }
+Running realtime
+PASS seats, turn, seq, undo, read-only spectator and 50 invalid messages
+PASS reconnect after 20051 ms, position and clock
+PASS disconnect loss after 60252 ms
+PASS uploaded { winner: 1, reason: 'DISCONNECT' }

@@ -1,0 +1,21 @@
+game=01 side= 1 result=Result[winner=1, reason=MATE] plies=29 wins=1 maxMs=145
+game=02 side=-1 result=Result[winner=-1, reason=MATE] plies=22 wins=2 maxMs=145
+game=03 side= 1 result=Result[winner=1, reason=MATE] plies=37 wins=3 maxMs=145
+game=04 side=-1 result=Result[winner=-1, reason=MATE] plies=24 wins=4 maxMs=145
+game=05 side= 1 result=Result[winner=1, reason=MATE] plies=31 wins=5 maxMs=145
+game=06 side=-1 result=Result[winner=-1, reason=MATE] plies=36 wins=6 maxMs=145
+game=07 side= 1 result=Result[winner=1, reason=MATE] plies=39 wins=7 maxMs=145
+game=08 side=-1 result=Result[winner=-1, reason=MATE] plies=42 wins=8 maxMs=145
+game=09 side= 1 result=Result[winner=1, reason=MATE] plies=41 wins=9 maxMs=145
+game=10 side=-1 result=Result[winner=-1, reason=MATE] plies=50 wins=10 maxMs=145
+game=11 side= 1 result=Result[winner=1, reason=MATE] plies=19 wins=11 maxMs=145
+game=12 side=-1 result=Result[winner=-1, reason=MATE] plies=38 wins=12 maxMs=145
+game=13 side= 1 result=Result[winner=1, reason=MATE] plies=51 wins=13 maxMs=145
+game=14 side=-1 result=Result[winner=-1, reason=MATE] plies=10 wins=14 maxMs=145
+game=15 side= 1 result=Result[winner=1, reason=MATE] plies=43 wins=15 maxMs=145
+game=16 side=-1 result=Result[winner=-1, reason=MATE] plies=48 wins=16 maxMs=145
+game=17 side= 1 result=Result[winner=1, reason=MATE] plies=39 wins=17 maxMs=145
+game=18 side=-1 result=Result[winner=-1, reason=MATE] plies=32 wins=18 maxMs=145
+game=19 side= 1 result=Result[winner=1, reason=MATE] plies=29 wins=19 maxMs=145
+game=20 side=-1 result=Result[winner=-1, reason=MATE] plies=30 wins=20 maxMs=145
+level=HARD budget=150 games=20 wins=20 losses=0 draws=0 legalCalls=350 maxMs=145

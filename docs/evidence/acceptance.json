@@ -1,0 +1,461 @@
+{
+  "startupMs": [
+    2969,
+    2605,
+    2653,
+    2764
+  ],
+  "games": [
+    {
+      "reason": "RESIGN",
+      "elapsed": 553
+    },
+    {
+      "reason": "AGREED",
+      "elapsed": 768
+    },
+    {
+      "reason": "MATE",
+      "elapsed": 770
+    },
+    {
+      "reason": "STALEMATE",
+      "elapsed": 776
+    },
+    {
+      "reason": "TIMEOUT",
+      "elapsed": 751
+    },
+    {
+      "reason": "RESIGN",
+      "elapsed": 656
+    },
+    {
+      "reason": "AGREED",
+      "elapsed": 783
+    },
+    {
+      "reason": "RESIGN",
+      "elapsed": 533
+    }
+  ],
+  "engine": [
+    {
+      "ms": 4,
+      "depth": 0,
+      "move": "a3a4"
+    },
+    {
+      "ms": 853,
+      "depth": 5,
+      "move": "b2c2"
+    },
+    {
+      "ms": 852,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 852,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 852,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 862,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 852,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 852,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 852,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 852,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 853,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 852,
+      "depth": 6,
+      "move": "b2c2"
+    },
+    {
+      "ms": 852,
+      "depth": 6,
+      "move": "b2c2"
+    }
+  ],
+  "comments": [
+    {
+      "move": "a3a4",
+      "score": 90,
+      "grade": "好棋",
+      "loss": 21,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -21,
+      "reply": "士４进５",
+      "comment": "兵九进一，沿边线推进一步。对方可应士４进５。改走炮八平七，估值可提高21点。"
+    },
+    {
+      "move": "c3c4",
+      "score": 90,
+      "grade": "好棋",
+      "loss": 21,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -21,
+      "reply": "士４进５",
+      "comment": "兵七进一，向河界推进一步。对方可应士４进５。改走炮八平七，估值可提高21点。"
+    },
+    {
+      "move": "e3e4",
+      "score": 90,
+      "grade": "好棋",
+      "loss": 21,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -21,
+      "reply": "士４进５",
+      "comment": "兵五进一，从中路推进一步。对方可应士４进５。改走炮八平七，估值可提高21点。"
+    },
+    {
+      "move": "g3g4",
+      "score": 90,
+      "grade": "好棋",
+      "loss": 21,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -21,
+      "reply": "士４进５",
+      "comment": "兵三进一，向河界推进一步。对方可应士４进５。改走炮八平七，估值可提高21点。"
+    },
+    {
+      "move": "i3i4",
+      "score": 90,
+      "grade": "好棋",
+      "loss": 21,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -21,
+      "reply": "士４进５",
+      "comment": "兵一进一，沿边线推进一步。对方可应士４进５。改走炮八平七，估值可提高21点。"
+    },
+    {
+      "move": "b2b3",
+      "score": 85,
+      "grade": "正着",
+      "loss": 30,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -30,
+      "reply": "士４进５",
+      "comment": "炮八进一，向前调炮至b3。该子的可选落点由12个变为6个，对方可应士４进５。改走炮八平七，估值可提高30点。"
+    },
+    {
+      "move": "b2b4",
+      "score": 87,
+      "grade": "正着",
+      "loss": 27,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -27,
+      "reply": "士４进５",
+      "comment": "炮八进二，向前调炮至b4。该子的可选落点由12个变为14个，对方可应士４进５。改走炮八平七，估值可提高27点。"
+    },
+    {
+      "move": "b2b5",
+      "score": 88,
+      "grade": "好棋",
+      "loss": 24,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -24,
+      "reply": "士４进５",
+      "comment": "炮八进三，向前调炮至b5。该子的可选落点由12个变为14个，对方可应士４进５。改走炮八平七，估值可提高24点。"
+    },
+    {
+      "move": "b2b6",
+      "score": 90,
+      "grade": "好棋",
+      "loss": 21,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -21,
+      "reply": "马２进３",
+      "comment": "炮八进四，向前调炮至b6。开始威胁e6的卒，对方可应马２进３。改走炮八平七，估值可提高21点。"
+    },
+    {
+      "move": "b2b9",
+      "score": 74,
+      "grade": "疑问手",
+      "loss": 57,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -57,
+      "reply": "车１平２",
+      "comment": "炮八进七，吃掉对方的马。对方可车１平２吃炮。改走炮八平七，估值可提高57点。"
+    },
+    {
+      "move": "b2b1",
+      "score": 83,
+      "grade": "正着",
+      "loss": 36,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -36,
+      "reply": "士４进５",
+      "comment": "炮八退一，撤炮至b1。该子的可选落点由12个变为14个，对方可应士４进５。改走炮八平七，估值可提高36点。"
+    },
+    {
+      "move": "b2a2",
+      "score": 86,
+      "grade": "正着",
+      "loss": 28,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -28,
+      "reply": "士４进５",
+      "comment": "炮八平九，横调炮至a2。开始威胁a6的卒，对方可应士４进５。改走炮八平七，估值可提高28点。"
+    },
+    {
+      "move": "b2c2",
+      "score": 100,
+      "grade": "妙手",
+      "loss": 0,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": 0,
+      "reply": "炮２平３",
+      "comment": "炮八平七，横调炮至c2。开始威胁c6的卒，对方可应炮２平３。本手为推荐走法。"
+    },
+    {
+      "move": "b2d2",
+      "score": 92,
+      "grade": "好棋",
+      "loss": 16,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -16,
+      "reply": "士４进５",
+      "comment": "炮八平六，横调炮至d2。该子的可选落点由12个变为13个，对方可应士４进５。改走炮八平七，估值可提高16点。"
+    },
+    {
+      "move": "b2e2",
+      "score": 97,
+      "grade": "妙手",
+      "loss": 6,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -6,
+      "reply": "马２进３",
+      "comment": "炮八平五，调炮占据中线。开始威胁e6的卒，对方可应马２进３。改走炮八平七，估值可提高6点。"
+    },
+    {
+      "move": "b2f2",
+      "score": 92,
+      "grade": "好棋",
+      "loss": 16,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -16,
+      "reply": "士４进５",
+      "comment": "炮八平四，横调炮至f2。该子的可选落点由12个变为13个，对方可应士４进５。改走炮八平七，估值可提高16点。"
+    },
+    {
+      "move": "b2g2",
+      "score": 100,
+      "grade": "妙手",
+      "loss": 0,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": 0,
+      "reply": "炮２平３",
+      "comment": "炮八平三，横调炮至g2。开始威胁g6的卒，对方可应炮２平３。也可考虑等值的炮八平七。"
+    },
+    {
+      "move": "h2h3",
+      "score": 85,
+      "grade": "正着",
+      "loss": 30,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -30,
+      "reply": "士４进５",
+      "comment": "炮二进一，向前调炮至h3。该子的可选落点由12个变为6个，对方可应士４进５。改走炮八平七，估值可提高30点。"
+    },
+    {
+      "move": "h2h4",
+      "score": 87,
+      "grade": "正着",
+      "loss": 27,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -27,
+      "reply": "士４进５",
+      "comment": "炮二进二，向前调炮至h4。该子的可选落点由12个变为14个，对方可应士４进５。改走炮八平七，估值可提高27点。"
+    },
+    {
+      "move": "h2h5",
+      "score": 88,
+      "grade": "好棋",
+      "loss": 24,
+      "bestMove": "b2c2",
+      "bestNotation": "炮八平七",
+      "bestValue": 0,
+      "value": -24,
+      "reply": "士４进５",
+      "comment": "炮二进三，向前调炮至h5。该子的可选落点由12个变为14个，对方可应士４进５。改走炮八平七，估值可提高24点。"
+    }
+  ],
+  "reviewMs": [
+    0,
+    57,
+    0,
+    54,
+    0,
+    57,
+    0,
+    60,
+    0,
+    60,
+    0,
+    57,
+    0,
+    58,
+    0,
+    57,
+    0,
+    60,
+    0,
+    58,
+    0,
+    56,
+    0,
+    59,
+    0,
+    60,
+    0,
+    58,
+    0,
+    58,
+    0,
+    58,
+    0,
+    60,
+    0,
+    59,
+    0,
+    58,
+    0,
+    59,
+    0,
+    57,
+    0,
+    57,
+    0,
+    57,
+    0,
+    65,
+    0,
+    50,
+    0,
+    56,
+    0,
+    59,
+    0,
+    59,
+    0,
+    59,
+    0,
+    56,
+    0,
+    58,
+    0,
+    58,
+    0,
+    60,
+    0
+  ],
+  "offline": {
+    "plies": 67,
+    "reason": "MATE",
+    "elapsed": 2111
+  },
+  "resendMs": 128
+}
